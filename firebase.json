@@ -15,7 +15,11 @@
       "docs/**",
       "openspec/**",
       "tools/**",
-      "supabase/**"
+      "supabase/**",
+      "Registration  doc/**",
+      "exports/**",
+      "**/*.pdf",
+      "*.wav"
     ]
   }
 }

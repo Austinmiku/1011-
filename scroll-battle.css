@@ -1,0 +1,359 @@
+/* Scroll preview: styles for the scroll inside the existing battle stage box.
+ * No layout overrides: the header, stage, question panel and side panels keep their own styles.
+ * Paper, roller and passage styling follow docs/prototypes/scroll-demo/scroll-demo.css. */
+
+/* Camera: only the scenery and characters move inside this wrapper. */
+.bt-stage.gb-cam-on::before,
+.bt-stage.gb-cam-on::after {
+  display: none;
+}
+
+.gb-cam {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+.bt-stage.gb-cam-on > .bt-plate,
+.bt-stage.gb-cam-on > .bt-round,
+.bt-stage.gb-cam-on > .bt-log,
+.bt-stage.gb-cam-on > .bt-banner {
+  z-index: 8;
+}
+
+.gb-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse 65% 65% at 50% 50%, rgba(5, 16, 26, 0.4) 30%, rgba(5, 16, 26, 0.96) 100%);
+}
+
+/* The center banner sits in the gap where the open scroll goes, so it fades out while the scroll is open.
+ * Opacity only: its layout is unchanged, and it returns when gb-cam-on is removed at close. */
+.bt-stage.gb-cam-on > .bt-log {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* The rolled scroll that flies from the enemy to the hero's hand. */
+.gb-roll {
+  position: absolute;
+  z-index: 5;
+  width: 34px;
+  height: 16px;
+  margin: -8px 0 0 -17px;
+  pointer-events: none;
+}
+
+.gb-roll-art {
+  width: 100%;
+  height: 100%;
+  border-radius: 8px;
+  border: 2px solid #684021;
+  background: linear-gradient(90deg, #8c6234, #f3e3c0 42%, #fff4dd 55%, #c9a46a 70%, #8c6234);
+  box-shadow: 0 0 0 2px #fff4dd, 0 4px 10px rgba(0, 0, 0, 0.7);
+}
+
+/* The scroll itself: a centered column that hugs the text (about 32 characters per line).
+ * Font size is fluid: 18.5px on a phone, about 22px at 1280px and 24px from 1920px on.
+ * body.large (the game's 放大文字 toggle) raises --gb-scale, which enlarges the text and the scroll together.
+ * The top edge stays below the HUD row; the bottom edge leaves room for the stage's bottom edge. */
+.gb-scroll {
+  --gb-scale: 1;
+  --gb-font: calc(clamp(18.5px, 17px + 0.39vw, 24px) * var(--gb-scale));
+  --gb-pad: 34px;
+  --gb-roll: 22px;
+  --gb-text: calc(32 * var(--gb-font));
+  position: absolute;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  width: min(calc(var(--gb-text) + 2 * var(--gb-pad)), calc(100% - 24px));
+  top: 124px;
+  bottom: 18px;
+  z-index: 6;
+  font-size: var(--gb-font);
+}
+
+body.large .gb-scroll {
+  --gb-scale: 1.2;
+}
+
+/* Phone: the HUD and the bottom log take most of the stage, so the scroll gets the space between them. */
+@media (max-width: 600px) {
+  .gb-scroll {
+    --gb-pad: 28px;
+    --gb-roll: 14px;
+    top: 108px;
+    bottom: 52px;
+  }
+
+  /* Bottom padding keeps the last readable line clear of the floating button and the 往下捲 cue. */
+  .gb-passage {
+    padding-top: 8px;
+    padding-bottom: 46px;
+  }
+
+  .gb-head {
+    padding-top: 6px;
+    padding-bottom: 4px;
+  }
+
+  .gb-fade {
+    height: 30px;
+  }
+
+  .gb-scroll.gb-fallback .gb-seals {
+    gap: 4px;
+  }
+
+  .gb-scroll.gb-fallback .gb-seal {
+    width: 20px;
+    height: 20px;
+    font-size: 0.7rem;
+  }
+
+  .gb-scroll.gb-fallback .gb-head {
+    gap: 8px;
+  }
+}
+
+.gb-roller-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: var(--gb-roll);
+  z-index: 3;
+}
+
+.gb-roller-top {
+  top: 0;
+}
+
+.gb-roller-bottom {
+  bottom: 0;
+}
+
+.gb-roller-bar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gb-roller-bottom img {
+  transform: scaleY(-1);
+}
+
+.gb-paper {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--gb-roll);
+  bottom: var(--gb-roll);
+  display: flex;
+  flex-direction: column;
+  border-radius: 4px;
+  background: #fff4dd;
+  color: #173448;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+  overflow: hidden;
+}
+
+/* Fixed header row: title and seals never scroll and never cover the text. */
+.gb-head {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px var(--gb-pad) 8px;
+  border-bottom: 1px solid rgba(104, 64, 33, 0.22);
+}
+
+.gb-passage-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.gb-passage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  overflow-wrap: anywhere;
+  padding: 12px var(--gb-pad) 36px;
+  font-family: "DFKai-SB", "標楷體", "BiauKai", "Kaiti TC", "TW-Kai", "Game WenKai TC", serif;
+  font-size: 1em;
+  line-height: 1.85;
+  color: #173448;
+  scrollbar-width: thin;
+  scrollbar-color: #b98a4d #f3e3c0;
+}
+
+.gb-passage::-webkit-scrollbar {
+  width: 6px;
+}
+
+.gb-passage::-webkit-scrollbar-track {
+  background: #f3e3c0;
+  border-radius: 3px;
+}
+
+.gb-passage::-webkit-scrollbar-thumb {
+  background: #b98a4d;
+  border-radius: 3px;
+}
+
+/* Phone-only expand button: a small floating control at the paper's bottom-right corner.
+ * It takes no header height. Desktop never shows it. */
+.gb-expand {
+  display: none;
+  position: absolute;
+  right: 10px;
+  bottom: 8px;
+  z-index: 3;
+  align-items: center;
+  min-height: 30px;
+  padding: 3px 10px;
+  border: 1px solid #a94330;
+  border-radius: 999px;
+  background: #fff4dd;
+  color: #a94330;
+  font: 700 0.8rem "Game Huninn TC", "Microsoft JhengHei", sans-serif;
+  cursor: pointer;
+}
+
+.gb-scroll.gb-fallback .gb-expand {
+  display: inline-flex;
+}
+
+/* Expanded phone reading: the paper becomes an overlay over the question panel, with a small margin. */
+.gb-scroll.gb-expanded {
+  position: fixed;
+  z-index: 80;
+  margin: 0;
+}
+
+.gb-scroll.gb-anim {
+  transition: left 0.35s ease-out, top 0.35s ease-out, width 0.35s ease-out, height 0.35s ease-out;
+}
+
+.gb-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font: 700 1.3em/1.25 "DFKai-SB", "標楷體", "BiauKai", "Kaiti TC", "TW-Kai", "Game WenKai TC", serif;
+  color: #173448;
+  overflow-wrap: anywhere;
+}
+
+.gb-passage p {
+  margin: 0 0 0.6em;
+}
+
+/* Soft fade and scroll cue: shown only while unread text remains below. */
+.gb-fade,
+.gb-cue {
+  position: absolute;
+  left: 0;
+  right: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease-out;
+}
+
+.gb-fade {
+  bottom: 0;
+  height: 44px;
+  background: linear-gradient(180deg, rgba(255, 244, 221, 0), #fff4dd 80%);
+}
+
+.gb-cue {
+  bottom: 8px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #173448;
+  color: #fffaf0;
+  font: 600 0.85rem "Game Huninn TC", "Microsoft JhengHei", sans-serif;
+}
+
+.gb-passage-wrap.has-more .gb-fade,
+.gb-passage-wrap.has-more .gb-cue {
+  opacity: 1;
+}
+
+/* The three seals sit in the header row, beside the title. */
+.gb-seals {
+  flex: 0 0 auto;
+  display: flex;
+  gap: 6px;
+}
+
+.gb-seal {
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  border: 2px solid #a94330;
+  border-radius: 50%;
+  color: #a94330;
+  font: 700 0.85rem "Game Huninn TC", "Microsoft JhengHei", sans-serif;
+}
+
+.gb-seal.lit {
+  background: #e7ae43;
+  border-color: #b77e1b;
+  color: #173448;
+}
+
+/* Preview end panel: sits over the battle screen. */
+.gb-end {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  background: rgba(5, 16, 26, 0.82);
+  color: #fff8e9;
+  animation: gb-fade-in 0.4s ease-out both;
+}
+
+.gb-end h2 {
+  margin: 0;
+  font: 900 2rem "Game Noto Serif TC", serif;
+  color: #ffe3a3;
+}
+
+.gb-end p {
+  margin: 0;
+  max-width: 26em;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+.gb-end-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+}
+
+@keyframes gb-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

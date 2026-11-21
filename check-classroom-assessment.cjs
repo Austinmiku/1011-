@@ -25,7 +25,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, 'question-bank.js'), 'utf8'
 vm.runInContext(fs.readFileSync(path.join(__dirname, 'curriculum-data.js'), 'utf8'), context);
 vm.runInContext(script, context);
 
-assert.equal(vm.runInContext('state.cloudClass=null;questionsForLevel()', context), 10);
+assert.equal(vm.runInContext('state.cloudClass=null;questionsForLevel()', context), 6);
 assert.deepEqual(JSON.parse(vm.runInContext('state.cloudClass={code:"K7QX2M",seat:3,openLevels:[1]};JSON.stringify(battleRulesForLevel(1))', context)), {
   name: '15 題評量', enemy: 15, attack: 1, hearts: 15,
 });

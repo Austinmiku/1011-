@@ -58,7 +58,7 @@ assert.ok(app.innerHTML.includes(vm.runInContext('levels[0].qs[5].prompt', conte
 vm.runInContext('renderBattle=()=>{};makeDeck=()=>[];state.unlocked=5;state.level=4;state.hp=3;state.selectedItems=["compass"];state.pendingEvent={level:4,effect:{heal:1,hpPenalty:1,shield:1,revive:1,damageReduction:1,removeWrong:2,openingHint:true,extraItem:"kit"}};startBattle()', context);
 assert.equal(vm.runInContext('state.hpMax', context), 5);
 assert.equal(vm.runInContext('state.hp', context), 3);
-assert.equal(vm.runInContext('state.enemy', context), 5);
+assert.equal(vm.runInContext('state.enemy', context), 8);
 assert.equal(vm.runInContext('state.enemyAttack', context), 1);
 assert.equal(vm.runInContext('state.shield', context), 1);
 assert.equal(vm.runInContext('state.eventDamage', context), 0);

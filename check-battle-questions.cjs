@@ -31,7 +31,7 @@ function optionSimilarity(left, right) {
   return shared / (a.size + b.size - shared || 1);
 }
 
-assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(difficulties.map(d=>[d.enemy,d.attack,d.hearts]))', context)), Array(8).fill(null).map(() => [5, 1, 5]));
+assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(difficulties.map(d=>[d.enemy,d.attack,d.hearts]))', context)), [[6, 1, 5], [6, 1, 5], [7, 1, 5], [8, 1, 5], [6, 1, 5], [7, 1, 5], [8, 1, 5], [10, 1, 5]]);
 assert.equal(vm.runInContext('questionsForLevel(8)', context), 10);
 assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify(ITEM_EFFECTS)', context)), {
   compass: { removeWrong: 1 }, kit: { heal: 1 }, sand: { shield: 1 }, stamp: { healOnCorrect: 1 },
