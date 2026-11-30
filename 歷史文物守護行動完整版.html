@@ -115,6 +115,57 @@
     .map-level.pos-1{left:25%;top:80%}.map-level.pos-2{left:35%;top:72%}.map-level.pos-3{left:45%;top:64%}.map-level.pos-4{left:52%;top:55%}.map-level.pos-5{left:45%;top:46%}.map-level.pos-6{left:57%;top:37%}.map-level.pos-7{left:70%;top:29%}.map-level.pos-8{left:83%;top:18%}
     .map-level .map-label{position:absolute;width:174px;margin:0;font-size:.82rem}.map-level .map-label:before{content:"";position:absolute;background:#7e4c27}.map-level.pos-1 .map-label{left:50%;top:68px;transform:translateX(-50%)}.map-level.pos-1 .map-label:before{left:50%;top:-11px;width:2px;height:10px}.map-level.pos-2 .map-label,.map-level.pos-4 .map-label,.map-level.pos-6 .map-label{left:108px;top:50%;transform:translateY(-50%)}.map-level.pos-2 .map-label:before,.map-level.pos-4 .map-label:before,.map-level.pos-6 .map-label:before{left:-11px;top:50%;width:10px;height:2px}.map-level.pos-3 .map-label,.map-level.pos-5 .map-label,.map-level.pos-7 .map-label,.map-level.pos-8 .map-label{right:108px;top:50%;transform:translateY(-50%)}.map-level.pos-3 .map-label:before,.map-level.pos-5 .map-label:before,.map-level.pos-7 .map-label:before,.map-level.pos-8 .map-label:before{right:-11px;top:50%;width:10px;height:2px}
     .map-level:is(.pos-2,.pos-6) .map-number{top:auto;bottom:-3px}
+    .shell:has(.opening-cover){max-width:none;padding:0}
+    .shell:has(.opening-cover)>header{display:none}
+    #app:has(.opening-cover){min-height:0;border:0;border-radius:0;box-shadow:none;background:#071f2b}
+    #app:has(.opening-cover)::before{content:none}
+    .opening-cover{
+      position:relative;isolation:isolate;display:grid;align-items:center;
+      min-height:100vh;min-height:100svh;padding:clamp(32px,7vh,80px) clamp(34px,8vw,144px);
+      background:#071f2b;color:#fff3d4
+    }
+    .opening-art{
+      position:absolute;inset:0;width:100%;height:100%;z-index:-2;
+      object-fit:cover;object-position:64% 50%
+    }
+    .opening-cover::before{
+      content:"";position:absolute;inset:0;z-index:-1;
+      background:linear-gradient(90deg,#071f2bf5 0%,#071f2be3 26%,#071f2b70 47%,transparent 72%),
+        linear-gradient(0deg,#07182180,transparent 29%)
+    }
+    .opening-cover::after{
+      content:"";position:absolute;inset:clamp(10px,1.8vw,24px);
+      border:1px solid #f3d49180;border-radius:3px 14px;pointer-events:none
+    }
+    .opening-copy{max-width:min(32rem,43vw)}
+    .opening-copy h1{
+      margin:0 0 22px;color:#fff1ca;font-size:clamp(3rem,6.25vw,7rem);
+      font-weight:900;line-height:1.04;letter-spacing:.06em;
+      text-shadow:0 3px 1px #52331e,0 10px 30px #04141bd9
+    }
+    .opening-copy h1 span{display:block;white-space:nowrap}
+    .opening-copy h1 span+span{font-size:1.25em}
+    .opening-copy p{
+      max-width:24em;margin:0 0 25px;color:#f6ecd5;
+      font-size:clamp(1.025rem,1.45vw,1.2rem);line-height:1.7;text-wrap:balance
+    }
+    .opening-cover .opening-start{
+      min-width:min(12rem,100%);min-height:54px;padding:10px 24px;
+      border:1px solid #ffe2a6;background:#efc36d;color:#252318;
+      box-shadow:0 4px 0 #916137,0 10px 28px #0005;
+      font-size:1.18rem
+    }
+    .opening-cover .opening-start:hover{background:#ffdb8e}
+    .opening-cover .opening-start:focus-visible{outline:3px solid #fff3d4;outline-offset:5px}
+    @media(max-width:760px){
+      .opening-cover{align-items:start;padding:clamp(205px,40svh,340px) clamp(22px,7vw,50px) 44px;text-align:center}
+      .opening-art{height:clamp(285px,57svh,490px);object-position:77% 54%}
+      .opening-cover::before{background:linear-gradient(180deg,transparent 16%,#071f2b26 24%,#071f2be8 40%,#071f2b 56%)}
+      .opening-copy{max-width:28rem;margin-inline:auto}
+      .opening-copy h1{margin-bottom:16px;font-size:clamp(2.75rem,11.5vw,4.2rem)}
+      .opening-copy p{margin:0 auto 21px}
+    }
+
     /* 四幕沿用各自插畫的留白，文字在獨立深色區域閱讀 */
     .story-stage{max-width:none}
     .story-card.has-art{position:relative;isolation:isolate;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:640px;aspect-ratio:3/2;overflow:hidden;padding:0;background:#102b3e;color:#fff8e9;border:1px solid #d3a23f}
@@ -1582,6 +1633,19 @@ const prologueScenes=[
  {phase:"任務開始",title:"讓八件文物重新發光",symbol:"📜",body:`<p>守護局打開一張破損的地圖。路線依序連到五上、五下各四個單元，最後一道光消失在「生活選擇館」。越接近最後一關，敵人也會越強。</p><p>{{name}}會從臺灣的位置與生活出發，走過物產、歷史、移民、開港、能源與經濟生活，完成一趟完整的社會科守護行動。</p><div class="story-quote"><b>{{name}}的任務：</b>找回八件文物，阻止抹除者，讓臺灣的故事再次被大家看見。</div>`}
 ];
 const prologueImages=["assets/prologue-01-museum-night.webp","assets/prologue-02-erasure.webp","assets/prologue-03-dangdang.webp","assets/prologue-04-eight-relics.webp"];
+function showOpening(){
+  render(`<section class="opening-cover" aria-labelledby="openingTitle">
+    <img class="opening-art" src="assets/guardian-archive-hero.webp" alt="" fetchpriority="high">
+    <div class="opening-copy">
+      <h1 id="openingTitle"><span>台灣故事</span><span>守護隊</span></h1>
+      <p>黑霧帶走了八件文物。<br>和檔檔一起蒐集線索，找回臺灣的故事。</p>
+      <button class="primary opening-start" id="enterStory" type="button">進入劇情</button>
+    </div>
+  </section>`,false);
+  const enterStory=document.querySelector("#enterStory");
+  enterStory.onclick=()=>showPrologue();
+  enterStory.focus({preventScroll:true});
+}
 function showPrologue(index=0){const s=prologueScenes[index],body=s.body.replaceAll("{{name}}",esc(guardianName()));render(`<section class="screen story-stage"><article class="story-card has-art scene-${index+1}" data-symbol="${s.symbol}"><img class="story-art" src="${prologueImages[index]}" alt="" aria-hidden="true"><div class="story-content"><div class="scene-mark">${s.phase}</div><span class="chapter-count">序章・第 ${index+1} 幕，共 ${prologueScenes.length} 幕</span><h2>${s.title}</h2><div class="story-copy">${body}</div><div class="chapter-progress" role="group" aria-label="序章進度">${prologueScenes.map((_,i)=>`<span class="${i===index?"on":""}" aria-current="${i===index?"step":"false"}"></span>`).join("")}</div><div class="row"><div>${index>0?`<button class="secondary" id="storyPrev">上一幕</button>`:""}</div><div class="row"><button class="secondary" id="storySkip">跳到玩法說明</button><button class="primary" id="storyNext">${index===prologueScenes.length-1?"查看玩法說明":"下一幕"}</button></div></div></div></article></section>`);const prev=document.querySelector("#storyPrev");if(prev)prev.onclick=()=>showPrologue(index-1);document.querySelector("#storySkip").onclick=showHowToPlay;document.querySelector("#storyNext").onclick=()=>index===prologueScenes.length-1?showHowToPlay():showPrologue(index+1)}
 function showHowToPlay(){render(`<section class="screen"><div class="how-head"><div class="eyebrow">${esc(guardianName())}的行動手冊</div><h2>四個步驟，完成一次探究</h2><p>先提出想法，再用線索與證據修正它。</p></div><div class="how-grid"><article class="how-step"><div class="step-num">1</div><img class="step-art" src="assets/howto-01-compass.webp" alt="" aria-hidden="true"><h3>選道具、做預測</h3><p>出發前選擇道具，並回答課前預測。預測沒有對錯，重點是完成後能不能用證據修正。</p></article><article class="how-step"><div class="step-num">2</div><img class="step-art" src="assets/howto-02-magnifier.webp" alt="" aria-hidden="true"><h3>操作資料、驗證線索</h3><p>每個調查點都要完成讀圖、分類、排序或比較，通過驗證後才會記進線索筆記。</p></article><article class="how-step"><div class="step-num">3</div><img class="step-art" src="assets/howto-03-answer-card.webp" alt="" aria-hidden="true"><h3>回答問題</h3><p>選出答案後會立即看到解析。答錯會受到攻擊，選項重新排列後可以再試一次。</p></article><article class="how-step"><div class="step-num">4</div><img class="step-art" src="assets/howto-04-restored-vessel.webp" alt="" aria-hidden="true"><h3>完成區域學習單</h3><p>打敗敵人後，用一句話寫下證據與生活應用，再取回文物並開啟下一關。</p></article></div><div class="guide-box"><b>檔檔提醒：</b>守護心會延續到下一關，不會自動補滿，只能靠隨機事件或修復工具箱回復。整趟冒險會在 3～5 場戰鬥前出現隨機事件；題目和答案的順序也可能改變，請讀懂內容，不要只記答案的位置。教師課堂模式可直接選關、暫停講解與匯出本機匿名摘要。</div><div class="row" style="margin-top:22px"><button class="secondary" id="backStory">重看前置劇情</button><button class="primary" id="briefing">接受任務</button></div></section>`);document.querySelector("#backStory").onclick=()=>showPrologue(0);document.querySelector("#briefing").onclick=showTitle}
 function showTitle(){if(isExpedition())window.GuardianExpedition.leave();const current=cleanName(state.playerName),classLabel=cloud.classLabel(),valid=!!current;render(`<section class="screen hero"><div class="hero-copy"><div class="eyebrow">守護局任務・八關完整冒險</div><h2><span>守住文物</span><span>找回臺灣故事</span></h2><p>八件重要文物被黑霧帶走了。你要和嚮導檔檔一起出發，沿著五上、五下各四個單元的線索，追上神祕的抹除者。</p><p>先寫下名字，再選擇今天要怎麼玩。</p><form class="name-form" id="nameForm" novalidate><label for="playerName">玩家名字</label><div class="name-row"><input class="name-input" id="playerName" name="playerName" type="text" maxlength="12" autocomplete="nickname" placeholder="請輸入 1～12 個字" value="${esc(current)}" aria-describedby="nameHelp nameError"></div><small class="name-help" id="nameHelp">名字會出現在後續劇情與戰鬥中，也會和遊戲進度一起保存。</small><p class="name-error" id="nameError" role="alert" aria-live="polite"></p></form><div class="mode-picker" role="group" aria-label="選擇遊戲模式"><article class="mode-card mode-personal"><h3>個人模式</h3><p>跟著檔檔走進故事，邊冒險邊答題，題目會跟著你的程度調整。</p><button class="primary" id="start" type="button" ${valid?"":"disabled"}>開始故事冒險</button></article><article class="mode-card mode-classroom"><h3>課堂模式</h3><p>跟著老師的班級一起過關作答。</p>${classLabel?`<p class="mode-class">目前班級：${esc(classLabel)}<button class="link-button" id="changeClass" type="button">更改班級</button></p>`:""}<div class="mode-actions">${cloud.enabled?`<button class="primary" id="startClass" type="button" ${valid?"":"disabled"}>${classLabel?"繼續課堂":"我是學生"}</button>`:""}<button class="secondary" id="teacherEntry" type="button">我是老師</button></div></article></div></div><figure class="hero-art"><img src="assets/guardian-archive-hero.webp" alt=""></figure></section>`);
@@ -2336,7 +2400,20 @@ function selfCheck(){const errors=[];if(levels.length!==8||difficulties.length!=
 document.querySelector("#largeBtn").onclick=()=>{const large=document.body.classList.toggle("large"),button=document.querySelector("#largeBtn");button.textContent=large?"一般文字":"放大文字";button.setAttribute("aria-pressed",String(large))};document.querySelector("#pauseBtn").onclick=()=>cloud.toggleClassPause?cloud.toggleClassPause():toast("尚未載入全班暫停功能，請重新整理頁面取得最新版本。");document.querySelector("#homeBtn").onclick=()=>state.playerName?showMap():showTitle();document.querySelector("#titleBtn").onclick=()=>{state.teacherMode=false;showTitle()};
 /* 用 e.code 判斷實體按鍵，開著注音輸入法或大寫鎖定時也有效；已排除或動畫中的選項不會觸發 */
 document.addEventListener("keydown",e=>{if(document.querySelector(".teacher-pause"))return;const i=ANSWER_KEYS.indexOf(e.code.replace("Key",""));if(i<0||e.repeat||e.ctrlKey||e.altKey||e.metaKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName))return;const b=document.querySelector(`.battle-screen .answer[data-a="${i}"]`);if(!b||b.disabled)return;e.preventDefault();b.click()});
-function loadScrollPreview(){["scroll-groups-demo.js"].reduce((chain,src)=>chain.then(()=>new Promise(done=>{const s=document.createElement("script");s.src=src;s.onload=s.onerror=done;document.body.append(s)})),Promise.resolve()).then(()=>window.GuardianScrollBattle?.startPreview(params.get("scrollPreview")))}ensureEventPlan();selfCheck();loadImages(coreImages,"正在準備守護行動",()=>{if(params.has("scrollPreview"))return loadScrollPreview();const debug=+params.get("level");if(debug>=1&&debug<=levels.length){state.unlocked=levels.length;prepare(debug)}else if(params.has("map")){state.playerName?showMap():showTitle()}else showPrologue(0)});
+function loadScrollPreview(){["scroll-groups-demo.js"].reduce((chain,src)=>chain.then(()=>new Promise(done=>{const s=document.createElement("script");s.src=src;s.onload=s.onerror=done;document.body.append(s)})),Promise.resolve()).then(()=>window.GuardianScrollBattle?.startPreview(params.get("scrollPreview")))}
+ensureEventPlan();
+selfCheck();
+if(params.has("scrollPreview")||params.has("level")||params.has("map")){
+  loadImages(coreImages,"正在準備守護行動",()=>{
+    if(params.has("scrollPreview"))return loadScrollPreview();
+    const debug=+params.get("level");if(debug>=1&&debug<=levels.length){state.unlocked=levels.length;prepare(debug)}
+    else if(params.has("map")){state.playerName?showMap():showTitle()}
+    else showOpening();
+  });
+}else{
+  showOpening();
+  coreImages.forEach(preloadImage);
+}
 </script>
 </body>
 </html>
