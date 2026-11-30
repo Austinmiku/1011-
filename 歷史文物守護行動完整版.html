@@ -149,14 +149,20 @@
       max-width:24em;margin:0 0 25px;color:#f6ecd5;
       font-size:clamp(1.025rem,1.45vw,1.2rem);line-height:1.7;text-wrap:balance
     }
+    .opening-actions{display:grid;justify-items:start;gap:16px;width:min(12rem,100%)}
     .opening-cover .opening-start{
-      min-width:min(12rem,100%);min-height:54px;padding:10px 24px;
+      width:100%;min-height:54px;padding:10px 24px;
       border:1px solid #ffe2a6;background:#efc36d;color:#252318;
       box-shadow:0 4px 0 #916137,0 10px 28px #0005;
       font-size:1.18rem
     }
     .opening-cover .opening-start:hover{background:#ffdb8e}
-    .opening-cover .opening-start:focus-visible{outline:3px solid #fff3d4;outline-offset:5px}
+    .opening-cover .opening-skip{
+      width:min(8rem,100%);min-height:44px;padding:6px 12px;
+      border:1px solid #bc9c66;background:#0d2b39;color:#fff3d4;font-size:.98rem
+    }
+    .opening-cover .opening-skip:hover{background:#183d4e}
+    .opening-actions button:focus-visible{outline:3px solid #fff3d4;outline-offset:5px}
     @media(max-width:760px){
       .opening-cover{align-items:start;padding:clamp(205px,40svh,340px) clamp(22px,7vw,50px) 44px;text-align:center}
       .opening-art{height:clamp(285px,57svh,490px);object-position:77% 54%}
@@ -164,6 +170,7 @@
       .opening-copy{max-width:28rem;margin-inline:auto}
       .opening-copy h1{margin-bottom:16px;font-size:clamp(2.75rem,11.5vw,4.2rem)}
       .opening-copy p{margin:0 auto 21px}
+      .opening-actions{margin-inline:auto}
     }
 
     /* 四幕沿用各自插畫的留白，文字在獨立深色區域閱讀 */
@@ -1639,11 +1646,15 @@ function showOpening(){
     <div class="opening-copy">
       <h1 id="openingTitle"><span>台灣故事</span><span>守護隊</span></h1>
       <p>黑霧帶走了八件文物。<br>和檔檔一起蒐集線索，找回臺灣的故事。</p>
-      <button class="primary opening-start" id="enterStory" type="button">進入劇情</button>
+      <div class="opening-actions">
+        <button class="primary opening-start" id="enterStory" type="button">進入劇情</button>
+        <button class="secondary opening-skip" id="skipOpeningStory" type="button">跳過劇情</button>
+      </div>
     </div>
   </section>`,false);
   const enterStory=document.querySelector("#enterStory");
   enterStory.onclick=()=>showPrologue();
+  document.querySelector("#skipOpeningStory").onclick=showHowToPlay;
   enterStory.focus({preventScroll:true});
 }
 function showPrologue(index=0){const s=prologueScenes[index],body=s.body.replaceAll("{{name}}",esc(guardianName()));render(`<section class="screen story-stage"><article class="story-card has-art scene-${index+1}" data-symbol="${s.symbol}"><img class="story-art" src="${prologueImages[index]}" alt="" aria-hidden="true"><div class="story-content"><div class="scene-mark">${s.phase}</div><span class="chapter-count">序章・第 ${index+1} 幕，共 ${prologueScenes.length} 幕</span><h2>${s.title}</h2><div class="story-copy">${body}</div><div class="chapter-progress" role="group" aria-label="序章進度">${prologueScenes.map((_,i)=>`<span class="${i===index?"on":""}" aria-current="${i===index?"step":"false"}"></span>`).join("")}</div><div class="row"><div>${index>0?`<button class="secondary" id="storyPrev">上一幕</button>`:""}</div><div class="row"><button class="secondary" id="storySkip">跳到玩法說明</button><button class="primary" id="storyNext">${index===prologueScenes.length-1?"查看玩法說明":"下一幕"}</button></div></div></div></article></section>`);const prev=document.querySelector("#storyPrev");if(prev)prev.onclick=()=>showPrologue(index-1);document.querySelector("#storySkip").onclick=showHowToPlay;document.querySelector("#storyNext").onclick=()=>index===prologueScenes.length-1?showHowToPlay():showPrologue(index+1)}
