@@ -44,6 +44,30 @@ assert.equal('evidenceOptions' in question, false);
 assert.equal('reasoningOptions' in question, false);
 assert.equal(vm.runInContext('Object.values(questionBank).every(qs=>qs.length===15)', context), true);
 assert.equal(vm.runInContext('Object.keys(questionBank).length', context), 8);
+// 同一題答錯後會重排，提示必須跟著所選內容走。
+const feedbackChecks = vm.runInContext(`(() => {
+  const saved = [state.deck, state.qi, state.attempt];
+  const errors = [];
+  state.qi = 0;
+  for (const source of Object.values(questionBank).flat()) {
+    const q = deckCard(source, source.sourceSequence);
+    state.deck = [q];
+    if (new Set(source.optionFeedback).size !== 4) errors.push(source.id + ' duplicate feedback');
+    for (state.attempt = 1; state.attempt <= 3; state.attempt++) {
+      for (const [i, choice] of q.choices.entries()) {
+        const expected = source.optionFeedback[source.options.indexOf(choice.text)];
+        const shown = i === q.correct ? q.explain : wrongAnswerHint(q, choice);
+        if (!shown || shown !== expected || (i !== q.correct && shown.includes(source.claim))) {
+          errors.push(source.id + ' / ' + choice.text);
+        }
+      }
+      reshuffleCurrentChoices();
+    }
+  }
+  [state.deck, state.qi, state.attempt] = saved;
+  return errors;
+})()`, context);
+assert.deepEqual(Array.from(feedbackChecks), []);
 assert.match(html, /function showPrediction\(/);
 assert.match(html, /function showEvidenceTask\(/);
 assert.doesNotMatch(html, /function showReasonStep\(/);
