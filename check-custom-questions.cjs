@@ -19,6 +19,10 @@ const valid={prompt:'要判斷位置應查什麼？',options:['地圖','族譜',
 const parsed=custom.collect([valid,{...valid},{...valid,prompt:'是非題',options:['對','錯']},{...valid,prompt:'無答案',answer:''},{...valid,prompt:'五個選項',options:[...valid.options,'照片']},{...valid,prompt:'多選',answer:'AB'},{...valid,prompt:'問答題',type:'問答題'}]);
 assert.equal(parsed.questions.length,2);assert.equal(parsed.skipped.length,5);
 assert.equal(parsed.questions[0].answerIndex,0);
+assert.equal(parsed.questions[0].explanation,valid.explanation);
+assert.ok(parsed.questions[0].optionFeedback.slice(1).every(text=>!text.includes(valid.explanation)));
+const oldClue = run('wrongAnswerHint({correct:0,choices:[{text:"地圖"},{}],text:"位置在哪裡？",explain:"能看出位置關係。"}, {feedback:"選錯了。能看出位置關係。"})');
+assert.doesNotMatch(oldClue,/能看出位置關係/);
 assert.notEqual(parsed.questions[0].optionFeedback[0],parsed.questions[0].optionFeedback[1]);
 assert.equal(custom.validate({...valid,answer:'4'}).question.answerIndex,3);
 assert.equal(custom.validate({...valid,answer:'①'}).question.answerIndex,0);
@@ -39,6 +43,7 @@ run('state.customRun.count=23');assert.equal(run('hpText(10/2000)'), '0.005');
 const steps=markup.match(/<ol class="flow-steps"[\s\S]*?<\/ol>/)[0];
 assert.doesNotMatch(steps,/課前預測|單元導讀|調查線索|區域學習單/);
 assert.equal(run('classroomScale()'),3);
+assert.equal(run('itemUseLimit("scroll")'),3);
 run('state.selectedItems=["compass"];animHeroAttack=async()=>{};animFoeAttack=async()=>{};makeAnswerShards=()=>{};showContinue=()=>{};startBattle()');
 assert.deepEqual(plain(run('[state.deck.length,state.hp,state.hpMax,state.enemy,state.enemyMax]')),[23,10,10,10,10]);
 assert.equal(run('new Set(state.deck.map(q=>q.id)).size'),23);

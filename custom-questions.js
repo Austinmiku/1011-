@@ -59,7 +59,7 @@
     const order = binary && truthAnswerIndex(options[0]) === 1 ? [1, 0] : options.map((_, i) => i);
     const labels = binary ? truthOptions : options;
     return { question: { prompt, options: [...labels], answerIndex: order.indexOf(index), explanation,
-      optionFeedback: order.map((original, i) => text(text(provided[original]).slice(0, 1000) || (original === index ? (explanation || `答案是「${labels[i]}」。`) : `「${labels[i]}」不是本題答案。${explanation || "請重新閱讀題目，再試一次。"}`))) } };
+      optionFeedback: order.map((original, i) => text(text(provided[original]).slice(0, 1000) || (original === index ? (explanation || `答案是「${labels[i]}」。`) : ""))) } };
   }
   function collect(candidates) {
     const questions = [], skipped = [], seen = new Set();

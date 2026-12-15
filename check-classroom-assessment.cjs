@@ -49,6 +49,24 @@ vm.runInContext('state.cloudClass.questionCount=7', context);
 vm.runInContext('renderBattle=()=>{};state.pendingEvent=null;state.selectedItems=[];startBattle()', context);
 assert.deepEqual(JSON.parse(vm.runInContext('JSON.stringify([state.deck.length,state.enemy,state.enemyMax,state.hp,state.hpMax])', context)), [7, 7, 7, 7, 7]);
 
+// 每題只計一次，道具不刪除選項或消耗守護心，也不把答題結果當成未受協助。
+for (const [count, uses] of [[1,1], [5,1], [6,2], [10,2], [11,3], [15,3]]) {
+  assert.equal(vm.runInContext('state.cloudClass.questionCount=' + count + ';itemUseLimit("scroll")', context), uses);
+}
+vm.runInContext('state.cloudClass.questionCount=7;state.selectedItems=["scroll"];startBattle();useItem("scroll");useItem("scroll")', context);
+assert.equal(status.textContent, '智慧捲軸・' + vm.runInContext('state.deck[0].hint', context));
+assert.equal(vm.runInContext('itemUses("scroll")', context), 1);
+assert.equal(vm.runInContext('state.deck[0].assisted && state.deck[0].choices.length===4 && state.hp===7', context), true);
+assert.ok(buttons.every(b => !b.disabled));
+vm.runInContext('state.qi=1;useItem("scroll");state.qi=2;useItem("scroll")', context);
+assert.equal(vm.runInContext('itemUses("scroll")', context), 2);
+assert.equal(vm.runInContext('state.usedItems.has("scroll") && !state.deck[2].assisted', context), true);
+vm.runInContext('state.cloudClass=null;state.level=1;state.selectedItems=["sand"];startBattle()', context);
+const shieldBefore = vm.runInContext('state.shield', context);
+assert.equal(vm.runInContext('useItem("sand");state.shield', context), shieldBefore + 1);
+assert.equal(vm.runInContext('itemUseLimit("scroll")', context), 1);
+vm.runInContext('state.cloudClass={code:"K7QX2M",seat:3,openLevels:[1],questionCount:7};state.selectedItems=[];startBattle()', context);
+
 const perfect = vm.runInContext('state.deck=Array(15).fill({});state.hp=15;state.hpMax=15;state.battleStats={correct:15,firstCorrect:15,wrong:0,firstMs:Array(15).fill(9000),supports:0};learningScore().score', context);
 const supported = vm.runInContext('state.battleStats.supports=3;learningScore().score', context);
 const developing = vm.runInContext('state.hp=8;state.battleStats={correct:15,firstCorrect:9,wrong:8,firstMs:Array(15).fill(22000),supports:2};learningScore().score', context);

@@ -345,7 +345,7 @@ begin
            count(*) filter (where kind = 'judge' and not first_try and (detail ->> 'first_answer_ms')::int < 4000) as quick_wrong,
            round(avg(attempts - 1) filter (where kind = 'explore'), 1) as explore_avg_wrong,
            count(*) filter (where kind = 'item_use') as items_used,
-           count(*) filter (where kind = 'item_use' and detail ->> 'item' in ('lens', 'compass')) as hints_used,
+           count(*) filter (where kind = 'item_use' and detail ->> 'item' in ('lens', 'compass', 'scroll')) as hints_used,
            round(100.0 * avg(least(1.0, (detail ->> 'pages_viewed')::numeric / nullif((detail ->> 'total_pages')::numeric, 0))) filter (where kind = 'guide')) as guide_read_rate,
            round(100.0 * avg(first_try::int) filter (where kind = 'event_quiz')) as event_quiz_rate,
            count(*) filter (where kind = 'exit') as exits,

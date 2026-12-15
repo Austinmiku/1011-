@@ -52,6 +52,7 @@ const feedbackChecks = vm.runInContext(`(() => {
   for (const source of Object.values(questionBank).flat()) {
     const q = deckCard(source, source.sourceSequence);
     state.deck = [q];
+    if (wrongAnswerHint(q) !== source.hint || source.hint.includes(source.claim)) errors.push(source.id + ' scroll');
     if (new Set(source.optionFeedback).size !== 4) errors.push(source.id + ' duplicate feedback');
     for (state.attempt = 1; state.attempt <= 3; state.attempt++) {
       for (const [i, choice] of q.choices.entries()) {
@@ -68,6 +69,8 @@ const feedbackChecks = vm.runInContext(`(() => {
   return errors;
 })()`, context);
 assert.deepEqual(Array.from(feedbackChecks), []);
+assert.equal(vm.runInContext('safeClue("臺北市", "台 北 市。", "答案：Ｂ", "看地圖。")', context), '看地圖。');
+assert.equal(vm.runInContext('safeClue("煤", "這題應選 C", "這種煤可燃燒。")', context), undefined);
 assert.match(html, /function showPrediction\(/);
 assert.match(html, /function showEvidenceTask\(/);
 assert.doesNotMatch(html, /function showReasonStep\(/);
