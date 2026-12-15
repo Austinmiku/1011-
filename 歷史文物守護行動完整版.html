@@ -33,12 +33,11 @@
     .reward{text-align:center;max-width:1100px;margin:auto}.reward-done.screen{max-width:1000px;padding:clamp(16px,2.3vw,28px)}.big{font-size:5rem}.fact{line-height:1.75;text-align:left;background:#eef8f5;padding:15px;border-radius:12px}
     .reward-visual{position:relative;overflow:hidden;margin:0;background:#102b3e;border:3px solid #b88b53;box-shadow:0 12px 30px #102b3e30}.reward-visual img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover}.reward-brief{position:absolute;top:clamp(14px,2vw,26px);left:clamp(14px,2vw,26px);right:auto;width:min(40%,400px);padding:clamp(14px,1.6vw,20px);background:#10273be8;color:#fff8e9;border-left:5px solid var(--gold);text-align:left;backdrop-filter:blur(3px)}.reward-place-left .reward-brief{left:clamp(14px,2vw,26px);right:auto}.reward-brief .eyebrow{color:#f4c868;letter-spacing:.04em;font-size:.88rem}.reward-brief h2{color:#fff8e9;font-size:clamp(1.5rem,2.2vw,2.1rem);line-height:1.25;margin:.28em 0 .4em}.reward-fact{font-size:clamp(.91rem,1.25vw,1.04rem);line-height:1.55;margin:0 0 10px}.reward-brief .tag{background:#fff4d8;color:#17324d}.reward-footer{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:18px;margin-top:12px;padding:14px 18px;background:#fffaf0;border-left:5px solid var(--gold);text-align:left}.reward-footer p{margin:0;font-size:.97rem;line-height:1.55}.reward-footer strong{color:var(--sea)}.reward-actions{justify-content:flex-end;gap:12px}.reward-actions button{white-space:nowrap}
     @media(max-width:700px){.reward-brief{position:static;width:auto;border-left:0;border-top:4px solid var(--gold);backdrop-filter:none}.reward-footer{grid-template-columns:1fr;gap:12px}.reward-actions button{flex:1 0 auto;min-width:0}}
-    .feedback-box{margin-top:22px;background:white;border:2px solid #d8c8a8;border-radius:18px;padding:20px}.feedback-buttons{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.feedback-buttons button.chosen{background:var(--sea);color:white;border-color:var(--sea)}
     .how-head{max-width:760px}.how-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin:24px 0}.how-step{background:white;border:2px solid #d8c8a8;border-radius:17px;padding:18px;min-height:220px}.how-step .step-num{width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:var(--sea);color:white;font-weight:900}.how-step .step-icon{font-size:2.4rem;margin:12px 0}.how-step h3{margin-bottom:8px}.how-step p{line-height:1.6;font-size:.95rem}.guide-box{background:#fff3c7;border-left:6px solid var(--gold);border-radius:0 14px 14px 0;padding:16px 18px;line-height:1.7}
     .progress{display:flex;gap:5px;align-items:center}.dot{width:26px;height:7px;border-radius:8px;background:#ffffff44}.dot.on{background:var(--gold)}.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#0d2638;color:white;padding:12px 18px;border-radius:12px;z-index:5;box-shadow:var(--shadow)}
     body.large{font-size:19px}body.large .screen{max-width:1050px;margin:auto}
     @media(max-width:820px){.hero,.battle-grid{grid-template-columns:1fr}.hero .artifact-art{max-width:310px;justify-self:center}.how-grid{grid-template-columns:repeat(2,1fr)}.enemy-icon{font-size:4rem}.enemy{padding:14px}.screen{padding:22px}.hero{min-height:auto}.adventure-map{min-width:780px}}
-    @media(max-width:520px){.spots,.two,.feedback-buttons,.how-grid{grid-template-columns:1fr}header{align-items:flex-start}.brand .sub{display:none}.progress{display:none}.screen{padding:17px}main{border-radius:15px}.question{font-size:1.08rem}.how-step{min-height:auto}.adventure-map{min-width:740px}.map-level{width:126px}.map-level .marker{width:52px;height:52px}.map-level .map-label{font-size:.78rem}}
+    @media(max-width:520px){.spots,.two,.how-grid{grid-template-columns:1fr}header{align-items:flex-start}.brand .sub{display:none}.progress{display:none}.screen{padding:17px}main{border-radius:15px}.question{font-size:1.08rem}.how-step{min-height:auto}.adventure-map{min-width:740px}.map-level{width:126px}.map-level .marker{width:52px;height:52px}.map-level .map-label{font-size:.78rem}}
     @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
     /* 修復室、海圖與展籤的統一視覺層 */
@@ -57,7 +56,7 @@
     .progress-track{display:flex;gap:3px}.dot{width:10px;height:7px;background:#ffffff38;border-radius:1px}.dot.on{background:var(--gold)}
     main{border-radius:0;border:1px solid #d9bd85;background:var(--paper);box-shadow:var(--shadow)}main:before{opacity:.08}
     .screen{animation:screen-in .28s ease-out both}@keyframes screen-in{from{opacity:.65;transform:translateY(5px)}to{opacity:1;transform:none}}
-    .eyebrow{color:var(--action);font-size:.88rem;letter-spacing:.06em}.eyebrow:before{content:"";width:22px;height:3px;background:var(--gold);border:1px solid #b78840}
+    .eyebrow{color:var(--action);font-size:.88rem;letter-spacing:.06em}
     .primary,.secondary,.answer{min-height:48px;border-radius:3px 13px 3px 3px;transition:transform .16s ease,background-color .16s ease,border-color .16s ease,filter .16s ease}
     .primary{background:var(--action);box-shadow:0 4px 0 #762d22}.secondary{background:var(--cream);border-color:#bca77f;color:var(--ink)}
     button:disabled{cursor:not-allowed;filter:grayscale(.45);opacity:.72;box-shadow:none}
@@ -93,21 +92,58 @@
     .answer.wrong{background:#f9e8df;border-color:var(--bad);box-shadow:inset 4px 0 var(--bad)}.answer.wrong .answer-state{color:#8d2e2a}
     .answer.eliminated{border-style:dashed;background:#f3efe6;color:#58615f}.status{min-height:74px;border-left:5px solid var(--gold)}
     .fact{border-radius:0;border-left:4px solid var(--forest)}
-    .play-feedback{max-width:780px;margin:auto}
-    .feedback-box{border:0;border-radius:0;border-top:3px solid var(--gold);background:#f4ebd7}
-    .feedback-box p:first-child{margin-top:0}
-    .feedback-buttons button.action-effect{transition:none;-webkit-tap-highlight-color:transparent}
-    .feedback-buttons .button-ripple,.feedback-mark{display:none}
-    .feedback-buttons [aria-pressed="true"] .feedback-mark{display:inline}
-    .feedback-box [role="status"]{margin-bottom:0}
-    .feedback-actions{margin-top:22px}
+    .play-feedback{max-width:1020px;margin:auto;padding:clamp(18px,3vw,36px)}
+    .feedback-head,.feedback-actions,.feedback-nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+    .feedback-head img{width:64px;height:64px;object-fit:contain;background:#163d50;border:2px solid #c4923b;border-radius:50%}
+    .feedback-head h2{margin:0;font-size:clamp(1.65rem,3vw,2.35rem)}
+    .feedback-head p{margin:5px 0 0;line-height:1.5;overflow-wrap:anywhere}
+    .feedback-head>div{flex:1;min-width:160px}
+    .feedback-count{font-weight:800;color:var(--forest);white-space:nowrap;font-variant-numeric:tabular-nums}
+    .feedback-sections{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:20px;border-bottom:3px solid var(--gold)}
+    .feedback-sections button{border:0;background:#efe0be;color:var(--ink);min-height:46px;font-weight:800;border-radius:3px 12px 0 0;padding:8px 5px;cursor:pointer}
+    .feedback-sections button[aria-current="step"]{background:var(--ink);color:var(--cream)}
+    .feedback-sections button:focus-visible{outline-color:var(--forest);outline-offset:1px}
+    .feedback-box{padding:0 clamp(12px,2vw,24px);background:#f8eed9;border-bottom:1px solid #cfb788}
+    .feedback-group{border:0;min-inline-size:0;padding:0;margin:0}
+    .feedback-group legend{float:left;width:100%;padding:15px 0 10px;font-size:1.08em;font-weight:800;line-height:1.5}
+    .feedback-group+.feedback-group{border-top:1px dashed #ccb68d}
+    .feedback-number{display:inline-grid;place-items:center;width:1.65em;height:1.65em;border-radius:50%;color:white;background:var(--ink);margin-right:8px;font-size:.9em}
+    .feedback-kind{margin-left:6px;font-size:.8em;color:var(--action);white-space:nowrap}
+    .feedback-buttons{display:grid;clear:both;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;padding-bottom:15px}
+    .feedback-buttons.six{grid-template-columns:repeat(3,minmax(0,1fr))}
+    .feedback-option{display:flex;align-items:center;gap:9px;padding:9px 12px;min-height:48px;border:2px solid #c7b38d;border-radius:3px 12px 3px 3px;background:var(--cream);line-height:1.4;font-weight:700;cursor:pointer}
+    .feedback-option input{flex:none;width:18px;height:18px;margin:0;accent-color:#166450;cursor:pointer}
+    .feedback-option:hover{border-color:#6f907e}
+    .feedback-option:has(:checked){background:#e2f2e6;color:#105744;border-color:#24745b}
+    .feedback-option:has(:focus-visible){outline:3px solid var(--ink);outline-offset:2px}
+    .feedback-save{font-size:.92em;color:#465d57;margin:12px 0;line-height:1.45}
+    .feedback-actions{justify-content:space-between}
+    .feedback-nav{margin-left:auto}
+    @media(max-width:820px){
+      .play-feedback .feedback-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+      .feedback-option{padding:9px 8px;gap:6px}
+      .feedback-head img{width:48px;height:48px}
+      .feedback-head .feedback-count{width:100%}
+      .feedback-nav{order:-1;width:100%;justify-content:flex-end}
+      .feedback-actions{justify-content:flex-start}
+    }
+    @media(max-width:540px){
+      .play-feedback{padding:16px 12px}
+      .feedback-sections{gap:3px;margin-top:14px}
+      .feedback-sections button{font-size:.9em}
+      .feedback-actions,.feedback-nav{gap:8px}
+      .feedback-actions button{padding:10px 6px;flex:1}
+      .feedback-buttons{gap:7px}
+      .feedback-head{gap:8px}
+      .feedback-option{font-size:.95em}
+    }
     .how-step{border-radius:0;border:0;border-top:3px solid var(--gold);background:#fffaf0}.how-step .step-art{display:block;width:100%;height:126px;margin:10px 0 14px;object-fit:contain;opacity:.76}.guide-box{border-radius:0;border-left:5px solid var(--gold)}
     .toast{border-radius:0;border:1px solid var(--gold);background:#102b3e}
     body.large{font-size:20px}body.large .question{font-size:1.35rem}
     @media(hover:hover) and (pointer:fine){.primary:hover,.secondary:hover,.answer:hover,.mini:hover{transform:translateY(-2px);filter:brightness(1.05)}.map-level:not(:disabled):hover .marker{transform:translateY(-3px) scale(1.05)}}
     @media(max-width:900px){.map-head{grid-template-columns:1fr}.map-next{max-width:100%}.battle-grid{grid-template-columns:minmax(210px,.65fr) minmax(0,1.35fr)}.how-grid{grid-template-columns:repeat(2,1fr)}}
     @media(max-width:700px){.hero.screen{padding:0}header{flex-wrap:wrap;gap:10px}.brand{flex:1 1 100%}.tools{width:100%;justify-content:space-between}.hero{display:flex;flex-direction:column;align-items:stretch;min-height:0;padding:0}.hero-copy{width:100%;padding:30px 23px 26px}.hero h2{font-size:clamp(2.55rem,12vw,4rem)}.hero-art{position:relative;z-index:0;height:clamp(190px,57vw,300px);width:100%;order:2}.hero-art img{object-position:66% 50%}.hero-art:after{background:linear-gradient(180deg,#102b3e,transparent 36%),linear-gradient(0deg,#102b3e66,transparent 55%)}.hero .row{justify-content:flex-start}.map-next{width:100%;min-width:0}.adventure-map{min-width:760px}.battle-grid{display:flex;flex-direction:column;gap:15px}.enemy{order:0;width:100%;padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:3px 12px;text-align:left}.battle-card{order:1;width:100%;padding:17px}.enemy-icon{display:none}.enemy h2{grid-column:1;font-size:1rem;margin:0}.enemy h2 + .meter-label{grid-column:2;justify-content:flex-end;text-align:right}.enemy h2 + .meter-label + .bar{grid-column:1/-1;height:8px;margin:0}.enemy .meter-label,.enemy .health-label{display:flex;align-items:center;gap:6px;font-size:.82rem;line-height:1.2}.enemy .bar:not(.health-bar) + .meter-label{grid-column:1}.enemy .health-label{grid-column:2;justify-content:flex-end}.enemy .health-bar,.enemy .hearts{display:none}.screen{padding:22px}.spots,.two{grid-template-columns:1fr}}
-    @media(max-width:430px){.shell{padding:10px 10px 20px}.seal{width:42px;height:46px}.tools{gap:7px}.progress{gap:6px;padding:4px 7px}.dot{width:7px}.mini{padding:7px 9px;font-size:.87rem}.screen{padding:18px}.hero-copy{padding:26px 19px 22px}.hero-actions{gap:8px}.hero .primary,.hero .secondary{width:100%}.name-row{flex-direction:column}.name-row .primary{width:100%}.map-next{align-items:flex-start;flex-direction:column}.map-next .primary{width:100%}.map-scroll{margin-inline:-18px;padding-inline:18px}.adventure-map{min-width:740px}.map-level{width:124px}.map-level .marker{width:50px;height:50px}.map-level .map-label{font-size:.77rem;padding:5px}.map-level .map-number{left:31px}.feedback-buttons{grid-template-columns:1fr}}
+    @media(max-width:430px){.shell{padding:10px 10px 20px}.seal{width:42px;height:46px}.tools{gap:7px}.progress{gap:6px;padding:4px 7px}.dot{width:7px}.mini{padding:7px 9px;font-size:.87rem}.screen{padding:18px}.hero-copy{padding:26px 19px 22px}.hero-actions{gap:8px}.hero .primary,.hero .secondary{width:100%}.name-row{flex-direction:column}.name-row .primary{width:100%}.map-next{align-items:flex-start;flex-direction:column}.map-next .primary{width:100%}.map-scroll{margin-inline:-18px;padding-inline:18px}.adventure-map{min-width:740px}.map-level{width:124px}.map-level .marker{width:50px;height:50px}.map-level .map-label{font-size:.77rem;padding:5px}.map-level .map-number{left:31px}}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
       .progress-label{font-size:.95rem}.progress-label small{font-size:.9rem}
     .map-key,.map-hint,.item-state,.item small,.how-step p,.tag{font-size:1rem}
@@ -2532,31 +2568,73 @@ function optionSimilarity(left,right){const pairs=value=>new Set([...value].slic
 function showFinal(){
   showStoryVideo("ending","結局劇情","遊玩回饋",showPlayFeedback);
 }
-function showPlayFeedback(){
-  const choices=[["readable","文字容易理解"],["fun","我願意繼續玩"],["long","有些內容太長"],["hard","有些題目太難"]];
-  render(`<section class="screen play-feedback" aria-labelledby="feedbackTitle">
-    <h2 id="feedbackTitle">遊玩回饋</h2>
-    <div class="feedback-box">
-      <p id="feedbackPrompt"><strong>${esc(guardianName())}</strong>，這次玩起來怎麼樣？可以選擇多項。</p>
-      <div class="feedback-buttons" role="group" aria-labelledby="feedbackPrompt">
-        ${choices.map(([key,label])=>`<button class="secondary${state.feedback[key]?" chosen":""}" type="button" data-f="${key}" aria-pressed="${!!state.feedback[key]}"><span class="feedback-mark" aria-hidden="true">✓ </span>${label}</button>`).join("")}
-      </div>
-      <p id="thanks" role="status">你的選擇會自動儲存在這台裝置。</p>
+const playFeedbackSections=[
+  {title:"遊玩感受",questions:[
+    {key:"enjoyment",ask:"這次的冒險玩起來怎麼樣？",options:["非常好玩","還算好玩","普通","不太好玩"]},
+    {key:"reading",ask:"遊戲裡的文字，你讀得懂嗎？",options:["都讀得懂","大部分讀得懂","常常要猜","需要別人幫忙"]},
+    {key:"pace",ask:"玩完一關花的時間合適嗎？",options:["太短了","剛剛好","有點長","太長了"]}
+  ]},
+  {title:"答題與學習",questions:[
+    {key:"difficulty",ask:"戰鬥的題目有多難？",options:["太簡單","剛剛好","有點難","太難了"]},
+    {key:"clues",ask:"答錯後，你覺得提示怎麼樣？",options:["讓我自己想通","還是想不通","直接說出答案","沒看到提示"]},
+    {key:"explanation",ask:"答對後的解說有幫助嗎？",options:["幫助很大","有一點幫助","看完還是不懂","我沒看解說"]}
+  ]},
+  {title:"喜好與建議",questions:[
+    {key:"favorites",ask:"你最喜歡哪些部分？",multi:true,options:["看故事影片","探索地圖","找線索","使用道具","和敵人對戰","修復文物"]},
+    {key:"improvements",ask:"你希望改進哪些地方？",multi:true,options:["文字短一點","操作更簡單","題目更多變","提示更清楚","更多種道具","遊戲快一點"]},
+    {key:"return",ask:"下次還想再玩嗎？",options:["一定會再玩","有空就想玩","還沒決定","不想再玩"]}
+  ]}
+];
+function showPlayFeedback(page=0){
+  const section=playFeedbackSections[page],last=page===playFeedbackSections.length-1;
+  const questions=playFeedbackSections.flatMap(s=>s.questions);
+  const answers=(state.feedback.playSurvey ??= {});
+  const progress=()=>`已回答 ${questions.filter(q=>answers[q.key]?.length).length} / ${questions.length} 題`;
+  const questionMarkup=q=>`<fieldset class="feedback-group">
+    <legend><span class="feedback-number">${questions.indexOf(q)+1}</span>${q.ask}<span class="feedback-kind">${q.multi?"可複選":"單選"}</span></legend>
+    <div class="feedback-buttons${q.options.length===6?" six":""}">
+      ${q.options.map(label=>`<label class="feedback-option"><input type="${q.multi?"checkbox":"radio"}" name="${q.key}" data-f="${q.key}" value="${esc(label)}" ${answers[q.key]?.includes(label)?"checked":""}><span>${esc(label)}</span></label>`).join("")}
     </div>
-    <div class="row feedback-actions">
-      <button class="secondary" id="map" type="button">回到關卡地圖</button>
-      <button class="primary" id="replay" type="button">再次觀看結局</button>
+  </fieldset>`;
+  render(`<section class="screen play-feedback" aria-labelledby="feedbackTitle">
+    <div class="feedback-head">
+      <img src="assets/battle-dangdang.webp" alt="">
+      <div><h2 id="feedbackTitle">遊玩回饋</h2><p><strong>${esc(guardianName())}</strong>，這裡沒有標準答案，選出你的感受就好。可以跳題。</p></div>
+      <span class="feedback-count" id="feedbackCount" aria-live="polite">${progress()}</span>
+    </div>
+    <nav class="feedback-sections" aria-label="回饋主題">
+      ${playFeedbackSections.map((s,i)=>`<button type="button" data-feedback-page="${i}" ${i===page?'aria-current="step"':""}>${s.title}</button>`).join("")}
+    </nav>
+    <div class="feedback-box">${section.questions.map(questionMarkup).join("")}</div>
+    <p class="feedback-save" id="thanks" role="status">你的選擇會自動儲存在這台裝置，可以隨時修改。</p>
+    <div class="feedback-actions">
+      ${last?"":'<button class="secondary" id="map" type="button">回到關卡地圖</button>'}
+      <button class="secondary" id="replay" type="button">再次觀看結局</button>
+      <div class="feedback-nav">
+        ${page>0?`<button class="secondary" type="button" data-feedback-page="${page-1}">上一頁</button>`:""}
+        ${last?'<button class="primary" type="button" id="map">完成並回到地圖</button>':`<button class="primary" type="button" data-feedback-page="${page+1}">下一頁 →</button>`}
+      </div>
     </div>
   </section>`);
-  document.querySelectorAll("[data-f]").forEach(button=>{
+  document.querySelectorAll("[data-f]").forEach(input=>{
+    input.onchange=()=>{
+      const key=input.dataset.f;
+      answers[key]=Array.from(document.querySelectorAll(`[data-f="${key}"]:checked`),el=>el.value);
+      document.querySelector("#feedbackCount").textContent=progress();
+      const status=document.querySelector("#thanks");
+      try{
+        save();
+        status.textContent="謝謝你的回饋！選擇已存在這台裝置，隨時可以修改。";
+      }catch{
+        status.textContent="這台裝置目前無法儲存。關閉遊戲後，這次的選擇可能會消失。";
+      }
+    };
+  });
+  document.querySelectorAll("[data-feedback-page]").forEach(button=>{
     button.onclick=()=>{
-      const key=button.dataset.f;
-      const chosen=!state.feedback[key];
-      state.feedback[key]=chosen;
-      button.classList.toggle("chosen",chosen);
-      button.setAttribute("aria-pressed",String(chosen));
-      save();
-      document.querySelector("#thanks").textContent="謝謝！你的回饋已記錄。";
+      showPlayFeedback(Number(button.dataset.feedbackPage));
+      document.querySelector(".feedback-sections [aria-current]")?.focus({preventScroll:true});
+      document.querySelector(".play-feedback")?.scrollIntoView?.({block:"start"});
     };
   });
   document.querySelector("#map").onclick=()=>showMap();

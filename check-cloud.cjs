@@ -220,6 +220,20 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   movie.onended();
   assert.match(markup, /<h2[^>]*>遊玩回饋<\/h2>/);
   assert.doesNotMatch(markup, /<video/);
+  // 結局後的三頁回饋可跳題，只有單選和複選，不改變遊戲進度。
+  const survey = classGame.run('playFeedbackSections.flatMap(section => section.questions)');
+  assert.equal(survey.length, 9);
+  assert.equal(new Set(survey.map(q => q.key)).size, survey.length);
+  assert.equal(survey.filter(q => q.multi).length, 2);
+  for (let page = 0; page < 3; page++) {
+    classGame.run('showPlayFeedback(' + page + ')');
+    assert.equal((markup.match(/<fieldset/g) || []).length, 3);
+    assert.doesNotMatch(markup, /<textarea|<input(?! type="(?:radio|checkbox)")/);
+    assert.match(markup, /id="map"/);
+    assert.match(markup, /id="replay"/);
+  }
+  assert.match(markup, /type="checkbox"/);
+  assert.match(markup, /type="radio"/);
   app.querySelector = findInApp;
   assert.equal(classGame.run('JSON.stringify([...state.done])'), restoredBeforeEnding);
   assert.equal(classGame.run('state.unlocked'), 2, 'watching the ending never unlocks other levels');
