@@ -135,7 +135,7 @@
       <div class="row exam-actions"><button type="button" class="secondary" data-exam-upload>上傳紙本試卷或照片</button>
       <a class="link-button" href="templates/老師自訂題庫範本.xlsx" download>下載 Excel 範本</a></div>
       <input type="file" accept=".pdf,.jpg,.jpeg,.png,.xlsx,.xls" multiple hidden data-exam-file>
-      <p class="learn-note">可選一份掃描 PDF、Excel 或多張 JPG／PNG 照片。照片按檔名排序。勾選題型預覽原題，再採用題庫以開放「未知地點」。</p>
+      <p class="learn-note">可選一份掃描 PDF、Excel 或多張 JPG／PNG 照片。照片按檔名排序。預覽後可勾選題目、修改題目與正確答案，再採用到「未知地點」。</p>
       <p role="status" aria-live="polite" data-exam-status hidden></p>
       <div data-exam-review></div>
     </section>`;
@@ -182,7 +182,7 @@
         </details>`}
         <fieldset><legend>勾選題型</legend><div class="exam-modules" data-exam-modules></div></fieldset>
         <div class="row exam-actions">
-          <button type="button" class="primary" data-exam-preview-button>預覽原題</button>
+          <button type="button" class="primary" data-exam-preview-button>預覽原題與編輯題目</button>
           ${workbook ? "" : `<button type="button" class="link-button" data-exam-answer>搭配答案卷</button>
           <input type="file" accept=".pdf,.jpg,.jpeg,.png" multiple hidden data-exam-answer-file>
           <button type="button" class="link-button" data-exam-remove-answer hidden>移除答案卷</button>`}
@@ -210,7 +210,7 @@
         sections = workbook ? ["是非題", "選擇題"].flatMap(type => {
           const questions = workbook.questions.filter(question => questionType(question) === type);
           if (!questions.length) return [];
-          const body = questions.map((question, i) => `${i + 1}. ${question.prompt}\n${question.options.map((option, n) => `${"ABCD"[n]}. ${option}`).join("\n")}`).join("\n\n");
+          const body = questions.map((question, i) => `${i + 1}. ${question.prompt}\n${(question.displayOptions||question.options).map((option, n) => `${"ABCD"[n]}. ${option}`).join("\n")}`).join("\n\n");
           return [{ type, title: type, body }];
         }) : sectionsOf(applied);
         selected.clear();
@@ -241,6 +241,10 @@
       };
       function showPreview(focus = true) {
         if (previewButton.disabled) return;
+        if(!preview.hidden && preview.querySelector("[data-draft-editor]")?.isConnected){
+          preview.querySelector("h4").focus();
+          return;
+        }
         const chosen = sections.filter(({ type }) => selected.get(type));
         preview.innerHTML = `<h4 tabindex="-1">數位試卷預覽</h4><div class="exam-game" data-exam-game></div>` + chosen.map(({ type, title, body }) =>
           `<article>${type === "卷首資料" ? "" : `<h5>${esc(title || type)}</h5>`}<div class="exam-text">${esc(body.replace(/\f/g, ""))}</div></article>`
@@ -266,16 +270,22 @@
         game.innerHTML = `<p><strong>未知地點</strong>・可用 ${count} 題</p>
           <p class="learn-note">關卡使用有答案的是非題與四選一文字題。</p>
           ${result.skipped.length ? `<details><summary>查看 ${result.skipped.length} 筆略過原因</summary><ul>${result.skipped.map(({ source, reason }) => `<li>${esc(source)}：${esc(reason)}</li>`).join("")}</ul></details>` : ""}
-          ${count ? `<details><summary>核對題目與正確答案</summary>${tools.questionPreview(result.questions)}</details>
+          ${count ? `<details class="bank-edit" open><summary>勾選題目與編輯答案</summary><div data-draft-editor></div></details>
           <div class="row exam-actions">
-            <button type="button" class="secondary" data-convert-apply${decision === "adopted" ? " disabled" : ""}>採用到未知地點</button>
+            <button type="button" class="secondary" data-convert-apply>採用到未知地點</button>
             <button type="button" class="link-button" data-convert-download>下載標準題庫 Excel</button>
             <button type="button" class="link-button" data-convert-cancel${decision ? " hidden" : ""}>只預覽原卷</button>
           </div>` : ""}`;
         if (!count) return;
         const apply = find("[data-convert-apply]"), cancel = find("[data-convert-cancel]");
+        const draft=tools.editQuestions(find("[data-draft-editor]"),result.questions,()=>{
+          pending=true;
+          decision="";
+          cancel.hidden=false;
+        });
         apply.onclick = () => {
-          tools.adopt(result.questions);
+          try{tools.adopt(draft.read(),draft.rows)}catch(err){message(err.message);return}
+          game.innerHTML="<p>已採用。可在下方的自訂題庫繼續編輯、勾選或下載。</p>";
           decision = "adopted";
           pending = false;
           apply.disabled = cancel.hidden = true;
@@ -289,12 +299,19 @@
         find("[data-convert-download]").onclick = async event => {
           const button = event.currentTarget;
           button.disabled = true;
-          try { await tools.downloadStandard(result.questions); }
+          try { await tools.downloadStandard(draft.read()); }
           catch (err) { message(err.message); }
           finally { button.disabled = false; }
         };
       }
-      previewButton.onclick = () => showPreview();
+      previewButton.onclick = () => {
+        if(decision==="adopted"){
+          if(tools.reopenBank())return;
+          decision="";
+          preview.hidden=true;
+        }
+        showPreview();
+      };
       if (!workbook) {
         const answer = find("[data-exam-answer]"), answerInput = find("[data-exam-answer-file]");
         const answerStatus = find("[data-exam-answer-status]"), remove = find("[data-exam-remove-answer]");

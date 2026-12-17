@@ -175,7 +175,7 @@
     try {
       const info = await classInfo(m.code);
       if (!info) return;
-      const changed = info.name !== m.name || String(info.openLevels) !== String(m.openLevels || []) || info.questionCount !== cleanQuestionCount(m.questionCount) || info.paused !== (m.paused === true) || info.customBank?.version !== m.customBank?.version || info.customBank?.count !== m.customBank?.count || info.customBank?.enabled !== m.customBank?.enabled;
+      const changed = info.name !== m.name || String(info.openLevels) !== String(m.openLevels || []) || info.questionCount !== cleanQuestionCount(m.questionCount) || info.paused !== (m.paused === true) || info.customBank?.version !== m.customBank?.version || info.customBank?.drawMode !== m.customBank?.drawMode || info.customBank?.count !== m.customBank?.count || info.customBank?.enabled !== m.customBank?.enabled;
       state.cloudClass = { ...m, name: info.name, openLevels: info.openLevels, questionCount: info.questionCount, paused: info.paused, customBank: info.customBank };
       save();
       window.setClassroomPaused?.(info.paused, { teacher: false, className: info.name });
@@ -275,7 +275,7 @@
           ${levelPicker("newLevels", [])}
           <p class="picked-summary" id="pickedSummary" role="status" aria-live="polite"></p></section>
         <section class="teacher-step create-step"><h3><span class="num">3</span><label for="newQuestionCount">每關題數</label></h3>
-          <p class="learn-note">可從每個單元的 15 題題庫中隨機抽取 1～15 題，不會重複。敵人血量與守護心會等於題數；道具強度會依題數分成 1、2、3 階。</p>
+          <p class="learn-note">可從每個單元的 15 題題庫中隨機抽取 1～15 題，不會重複。敵人血量等於題數。守護心依題數調整，最少 3 顆、最多 6 顆。守護心耗盡後，回到地圖再挑戰。道具強度依題數分成 1、2、3 階。</p>
           <input class="name-input" id="newQuestionCount" type="number" inputmode="numeric" min="1" max="15" value="15" aria-describedby="questionCountSummary">
           <p class="picked-summary" id="questionCountSummary" role="status" aria-live="polite"></p></section>
         <section class="teacher-step create-step"><h3><span class="num">4</span>管理密碼</h3>
@@ -290,10 +290,10 @@
       <button class="secondary" id="cloudBack">返回教師課堂模式</button></section>`);
     document.querySelector("#cloudBack").onclick = showTeacherMode;
     bindPicker("newLevels");
-    const customEditor = window.GUARDIAN_CUSTOM?.bindEditor(document.querySelector("#newCustomEditor"));
+    const customEditor = window.GUARDIAN_CUSTOM?.bindEditor(document.querySelector("#newCustomEditor"), null, classroomHearts);
     const form = document.querySelector("#createForm"), summary = document.querySelector("#pickedSummary"), countInput = document.querySelector("#newQuestionCount"), countSummary = document.querySelector("#questionCountSummary");
     const showPicked = () => { const list = pickedLevels("newLevels"); summary.textContent = list.length ? `已選 ${list.length} 關：${levelList(list)}` : "尚未開放一般關卡；可以只發布自訂的未知地點。"; };
-    const showCount = () => { const count = Number(countInput.value), valid = Number.isInteger(count) && count >= 1 && count <= 15, scale = valid ? Math.ceil(count / 5) : 0; countSummary.textContent = valid ? `每關隨機 ${count} 題・敵人與守護心 ${count} 點・道具強度第 ${scale} 階` : "請輸入 1～15 的整數。"; };
+    const showCount = () => { const count = Number(countInput.value), valid = Number.isInteger(count) && count >= 1 && count <= 15, scale = valid ? Math.ceil(count / 5) : 0; countSummary.textContent = valid ? `每關隨機 ${count} 題・敵人 ${count} 點・守護心 ${classroomHearts(count)} 顆・道具強度第 ${scale} 階` : "請輸入 1～15 的整數。"; };
     form.addEventListener("change", e => { if (e.target.matches("[data-class-level]")) showPicked(); });
     form.addEventListener("click", e => { if (e.target.matches("[data-pick-all],[data-pick-none]")) setTimeout(showPicked); });
     showPicked();
@@ -331,7 +331,7 @@
         teacherClassPaused = false; teacherClassName = made.name;
         form.hidden = true;
         const result = document.querySelector("#createResult");
-        result.innerHTML = `<div class="cloud-code" role="status"><small>${esc(made.name)} 的班級代碼</small><b>${esc(made.code)}</b><span>請寫在黑板上，讓學生按「加入班級」輸入。</span><span>開放的關卡：${levelList(saved)}</span><span>每關題數：${savedQuestionCount} 題</span>${customBank?.enabled ? `<span>未知地點：${customBank.count} 題（題庫 ${customBank.questions.length} 題）</span>` : ""}<div class="row"><button class="secondary" type="button" id="createAnother">再建立一個班級</button><button class="primary" type="button" id="openNew">查看這個班級的作答紀錄</button></div></div>`;
+        result.innerHTML = `<div class="cloud-code" role="status"><small>${esc(made.name)} 的班級代碼</small><b>${esc(made.code)}</b><span>請寫在黑板上，讓學生按「加入班級」輸入。</span><span>開放的關卡：${levelList(saved)}</span><span>每關題數：${savedQuestionCount} 題・守護心 ${classroomHearts(savedQuestionCount)} 顆</span>${customBank?.enabled ? `<span>未知地點：${customBank.drawMode==='selected'?'依題庫順序':'隨機抽取'} ${customBank.count} 題・守護心 ${classroomHearts(customBank.count)} 顆</span>` : ""}<div class="row"><button class="secondary" type="button" id="createAnother">再建立一個班級</button><button class="primary" type="button" id="openNew">查看這個班級的作答紀錄</button></div></div>`;
         result.scrollIntoView?.({ block: "center" });
         document.querySelector("#openNew").onclick = () => showReport();
         document.querySelector("#createAnother").onclick = showTeacher;
@@ -436,11 +436,11 @@
     document.querySelector("#cloudManage").onclick = showTeacher;
     document.querySelector("#reportRefresh").onclick = () => showReport(level);
     bindPicker("classLevels");
-    const editor = window.GUARDIAN_CUSTOM?.bindEditor(document.querySelector("#classCustomEditor"), cls.custom_bank);
+    const editor = window.GUARDIAN_CUSTOM?.bindEditor(document.querySelector("#classCustomEditor"), cls.custom_bank, classroomHearts);
     document.querySelector("#saveCustomBank").onclick = async e => {
       const button = e.currentTarget, status = document.querySelector("#customBankStatus"); button.disabled = true;
       let bank;
-      try { bank = editor?.getBank() || null; await rpc("set_custom_bank", { p_code: teacherAuth.code, p_password: teacherAuth.password, p_bank: bank }); status.textContent = bank?.enabled ? `已開放未知地點，每場 ${bank.count} 題。學生回到地圖就能看到。` : "已儲存，未知地點目前關閉。"; }
+      try { bank = editor?.getBank() || null; await rpc("set_custom_bank", { p_code: teacherAuth.code, p_password: teacherAuth.password, p_bank: bank }); status.textContent = bank?.enabled ? `已開放未知地點，${bank.drawMode==='selected'?'依題庫順序':'隨機抽取'} ${bank.count} 題，守護心 ${classroomHearts(bank.count)} 顆。學生回到地圖就能看到。` : "已儲存，未知地點目前關閉。"; }
       catch (err) { status.textContent = missingFunction(err) ? "請先在 Supabase 執行最新版 supabase/schema.sql。" : `儲存失敗：${err.message === "invalid_custom_question" ? classSetupError(err, bank) : err.message}`; }
       finally { button.disabled = false; }
     };

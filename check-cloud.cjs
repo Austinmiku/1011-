@@ -83,7 +83,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   const setupPage = load();
   setupPage.run('cloud.showTeacher()');
   assert.match(markup, /每關題數[\s\S]*id="newQuestionCount"[\s\S]*min="1"[\s\S]*max="15"/, 'the teacher sees the question-count step on the create-class page');
-  assert.match(markup, /敵人血量與守護心會等於題數[\s\S]*道具強度/, 'the create-class page explains synchronized health and item scaling');
+  assert.match(markup, /敵人血量等於題數。守護心依題數調整，最少 3 顆、最多 6 顆[\s\S]*道具強度/, 'the create-class page explains capped hearts and item scaling');
 
   for (let count = 1; count <= 15; count++) {
     const encoded = JSON.parse(setupPage.run(`JSON.stringify(cloud._encodeClassLevels([2, 6], ${count}))`));
@@ -164,10 +164,18 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   assert.deepEqual(calls[1].body.p_events.map(e => e.kind), ['exit']);
 
   // 同一關第二次挑戰，attempt_no 會加一
-  run('cloud.startSession({level:1,unitKey:"5A-U1",teacherMode:true,items:[]});cloud.log("prediction",{detail:{answer:"不確定"}});cloud.endSession("defeated",{hearts_left:0})');
+  run('cloud.startSession({level:1,unitKey:"5A-U1",teacherMode:true,items:[]});cloud.log("prediction",{detail:{answer:"不確定"}});startBattle();state.shield=0;state.hp=1;showContinue=(_,fn)=>fn();answer((state.deck[0].correct+1)%4)');
   await tick(); await tick();
   assert.equal(calls[2].body.p_session.attempt_no, 2);
   assert.equal(calls[2].body.p_session.teacher_mode, true);
+  const defeat=calls[2].body;
+  assert.equal(defeat.p_session.outcome,'defeated');
+  assert.equal(defeat.p_session.hearts_left,0);
+  const last=defeat.p_events.find(e=>e.kind==='judge');
+  assert.equal(last.first_try,false);
+  assert.equal(last.attempts,1);
+  assert.equal(last.wrong_choices.length,1);
+  assert.equal(last.detail.defeated,true);
 
   // 網路錯誤時留在佇列，下次再送；被資料庫拒絕（400）就丟掉
   const flaky = load({ responses: [503, 200] });
@@ -276,7 +284,7 @@ const tick = () => new Promise(resolve => setImmediate(resolve));
   makeCreateInputs();const customCreated=load({customBank:testBank,responses:[{status:200,data:created}]});customCreated.run('cloud.showTeacher()');
   await registry['#createForm'].onsubmit({preventDefault(){}});
   assert.match(customCreated.calls[0].url,/\/create_custom_class$/);assert.equal(customCreated.calls[0].body.p_bank.count,1);
-  assert.equal(registry['#createForm'].hidden,true);assert.match(registry['#createResult'].innerHTML,/未知地點：1 題/);
+  assert.equal(registry['#createForm'].hidden,true);assert.match(registry['#createResult'].innerHTML,/未知地點：隨機抽取 1 題・守護心 3 顆/);
   makeCreateInputs();const compatible=load({responses:[{status:404,data:{code:'PGRST202',message:'missing'}},{status:200,data:[created]}]});compatible.run('cloud.showTeacher()');
   await registry['#createForm'].onsubmit({preventDefault(){}});
   assert.match(compatible.calls[1].url,/\/create_class$/);assert.equal(compatible.calls[1].body.p_question_count,15);

@@ -167,6 +167,35 @@ const excel={name:'轉換後題庫.xlsx',size:bytes.byteLength,arrayBuffer:async
  host.querySelector('[data-custom-count]').value='2';
  assert.notEqual(editor.getBank().version,original.version);assert.equal(editor.getBank().questions.length,3);
  host.querySelector('[data-custom-count]').value='4';assert.throws(()=>editor.getBank(),/1～3/);
+ const bankEditor=host.querySelector('[data-bank-editor]');
+ function edit(i,attr,value,index){
+   const card={dataset:{row:String(i)},querySelector:()=>({})};
+   bankEditor.oninput({target:{value,checked:value,dataset:{option:index},closest:()=>card,hasAttribute:key=>key===attr}});
+ }
+ host.querySelector('[data-custom-count]').value='3';
+ const beforeEdit=editor.getBank();
+ edit(0,'data-pick',false);
+ edit(1,'data-prompt','這題由老師修改');
+ edit(1,'data-option','新選項',1);
+ edit(1,'data-correct','1');
+ const saved=editor.getBank();
+ assert.equal(saved.count,2);
+ assert.equal(saved.questions.length,2);
+ assert.equal(saved.questions[0].prompt,'這題由老師修改');
+ assert.equal(saved.questions[0].options[saved.questions[0].answerIndex],'新選項');
+ assert.equal(saved.questions[0].explanation,'');
+ assert.notEqual(saved.version,beforeEdit.version);
+ assert.equal(editor.getBank().version,saved.version);
+ assert.equal(saved.drawMode,'random');
+ const fixed=host.querySelector('[data-draw-selected]');
+ fixed.checked=true;fixed.onchange();
+ assert.equal(host.querySelector('[data-custom-count]').disabled,true);
+ host.querySelector('[data-custom-count]').value='';
+ const selected=editor.getBank();
+ assert.equal(selected.drawMode,'selected');
+ assert.equal(selected.count,selected.questions.length);
+ assert.notEqual(selected.version,saved.version);
+ assert.equal(api.cleanBank(selected).drawMode,'selected');
  const downloads=[];let clicked=false,revoked=false;
  ctx.Blob=Blob;ctx.setTimeout=callback=>callback();
  ctx.URL=class extends URL{static createObjectURL(blob){downloads.push(blob);return 'blob:test'}static revokeObjectURL(url){assert.equal(url,'blob:test');revoked=true}};

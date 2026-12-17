@@ -58,8 +58,10 @@
     const provided = Array.isArray(raw.optionFeedback) ? raw.optionFeedback : [];
     const order = binary && truthAnswerIndex(options[0]) === 1 ? [1, 0] : options.map((_, i) => i);
     const labels = binary ? truthOptions : options;
-    return { question: { prompt, options: [...labels], answerIndex: order.indexOf(index), explanation,
-      optionFeedback: order.map((original, i) => text(text(provided[original]).slice(0, 1000) || (original === index ? (explanation || `答案是「${labels[i]}」。`) : ""))) } };
+    const displayOptions = binary && Array.isArray(raw.displayOptions) ? order.map(i=>text(raw.displayOptions[i])) : null;
+    if(displayOptions && (displayOptions.some(v=>!v||v.length>1000)||new Set(displayOptions).size!==2))return {reason:"是非題的兩個選項須有不同的文字"};
+    return { question: { prompt, options: [...labels], ...(displayOptions?{displayOptions}:{}), answerIndex: order.indexOf(index), explanation,
+      optionFeedback: order.map((original, i) => text(text(provided[original]).slice(0, 1000) || (original === index ? (explanation || `答案是「${(displayOptions||labels)[i]}」。`) : ""))) } };
   }
   function collect(candidates) {
     const questions = [], skipped = [], seen = new Set();
@@ -324,6 +326,8 @@
         if (truthType.test(text(type)) && !options.some(value => text(value))) options = [];
         else if (!options.slice(2).some(value => text(value)) && isTruthPair(options.slice(0,2))) options = options.slice(0,2);
         let question = {prompt:row[columns.prompt],options,answer};
+        const display=[row[find(["顯示文字a"])],row[find(["顯示文字b"])]];
+        if(display.some(v=>text(v)))question.displayOptions=display;
         if (optColumns.every(c => c < 0) && (merged >= 0 || !truthType.test(text(type)))) {
           question = splitChoices(`${documentText(row[columns.prompt])}\n${merged < 0 ? "" : documentText(row[merged])}`,answer,truthType.test(text(type)) ? TRUE_FALSE : CHOICE);
           formats.add("合併題目與選項拆分");
@@ -451,62 +455,252 @@
     return {...result,fileName:file.name,answerFileName:answerFile?.name};
   }
   function standardRows(questions) {
-    return [["題目","選項A","選項B","選項C","選項D","答案","解析","題型","解析A","解析B","解析C","解析D"],
+    const customLabels=questions.some(q=>q.displayOptions);
+    return [["題目","選項A","選項B","選項C","選項D","答案","解析","題型","解析A","解析B","解析C","解析D",...(customLabels?["顯示文字A","顯示文字B"]:[])],
       ...questions.map(q => [q.prompt, ...Array.from({length:4}, (_, i) => q.options[i] || ""),
         String.fromCharCode(65 + q.answerIndex), q.explanation, q.options.length === 2 ? TRUE_FALSE : CHOICE,
-        ...Array.from({length:4}, (_, i) => q.optionFeedback[i] || "")])];
+        ...Array.from({length:4}, (_, i) => q.optionFeedback[i] || ""),...(customLabels?(q.displayOptions||["",""]):[])])];
   }
   async function downloadStandard(questions) {
     await script("vendor/xlsx.full.min.js");
     const workbook = root.XLSX.utils.book_new(), sheet = root.XLSX.utils.aoa_to_sheet(standardRows(questions));
-    sheet["!cols"] = [48,24,24,24,24,8,55,12,40,40,40,40].map(wch => ({wch}));
+    sheet["!cols"] = [48,24,24,24,24,8,55,12,40,40,40,40,24,24].map(wch => ({wch}));
     root.XLSX.utils.book_append_sheet(workbook,sheet,"題庫");
     const bytes = root.XLSX.write(workbook,{bookType:"xlsx",type:"array"});
     const url = URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
     const a = document.createElement("a");a.href=url;a.download="轉換後題庫.xlsx";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
   }
-  function bankFrom(questions, count, enabled = true, version) {
+  function bankFrom(questions, count, enabled = true, version, mode = "random") {
     const id = version || (root.crypto?.randomUUID?.() || `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`).replace(/-/g, "");
-    return { version: id, enabled: !!enabled, count, questions: questions.map((q, i) => ({ ...q, id: `C-${id.slice(0, 24)}-${i + 1}` })) };
+    const drawMode = mode === "selected" ? "selected" : "random";
+    return { version: id, enabled: !!enabled, drawMode, count:drawMode === "selected" ? questions.length : count, questions: questions.map((q, i) => ({ ...q, id: `C-${id.slice(0, 24)}-${i + 1}` })) };
   }
   function cleanBank(value) {
     if (!value || !Array.isArray(value.questions) || !value.questions.length || value.questions.length > MAX_QUESTIONS || !/^[a-f0-9]{12,40}$/i.test(value.version || "")) return null;
     const questions = value.questions.map(q => validate(q).question);
     if (questions.some(q => !q) || !Number.isInteger(value.count) || value.count < 1 || value.count > questions.length) return null;
-    return bankFrom(questions, value.count, value.enabled === true, value.version);
+    return bankFrom(questions, value.count, value.enabled === true, value.version, value.drawMode);
   }
   function editorMarkup() {
     return `<div class="custom-import"><div data-digital-paper>${root.GUARDIAN_EXAM?.editorMarkup() || ""}</div><div data-import-preview></div><p role="status" aria-live="polite" data-bank-status hidden></p></div>`;
   }
-  function bindEditor(host, initial = null) {
-    let bank = cleanBank(initial);
-    const find = selector => host.querySelector(selector);
-    const status = find("[data-bank-status]"), preview = find("[data-import-preview]");
-    const questionPreview = questions => `<div class="custom-preview">${questions.map((q, i) => `<article><b>${i + 1}. ${esc(q.prompt)}</b><ol type="A">${q.options.map((option, n) => `<li${n === q.answerIndex ? ' class="custom-correct"' : ""}>${esc(option)}${n === q.answerIndex ? " ✓" : ""}</li>`).join("")}</ol>${q.explanation ? `<p>${esc(q.explanation)}</p>` : ""}</article>`).join("")}</div>`;
-    const message = value => { status.hidden = false; status.textContent = value; };
-    function show() {
-      if (!bank) { preview.innerHTML = ""; return; }
-      preview.innerHTML = `<div class="custom-bank-settings"><label><input type="checkbox" data-custom-enabled${bank.enabled ? " checked" : ""}>開放「未知地點」隱藏關卡</label><label>本場題數（1～${bank.questions.length}）<input class="name-input" data-custom-count type="number" min="1" max="${bank.questions.length}" value="${bank.count}"></label><p>已採用 ${bank.questions.length} 題。每場隨機抽題且不重複，敵我血量最多 10，道具最高第 3 階。</p><details><summary>核對已採用的題目與答案</summary>${questionPreview(bank.questions)}</details><button class="link-button" type="button" data-custom-clear>移除本次題庫</button></div>`;
-      find("[data-custom-clear]").onclick = () => { bank = null; show(); message("題庫已移除，儲存後生效。"); };
+  // Each preview owns a draft. Nothing reaches the class until the teacher adopts and saves it.
+  function questionDraft(questions) {
+    return questions.map(q=>({
+      original:q, selected:true, prompt:q.prompt,
+      options:[...(q.displayOptions || q.options)], answerIndex:q.answerIndex
+    }));
+  }
+  function checkedQuestions(rows,offset=0) {
+    const seen=new Map(), chosen=[];
+    rows.forEach((row,i)=>{
+      if (!row.selected) return;
+      const original=row.original, prompt=text(row.prompt), options=row.options.map(text);
+      const fail=message=>{ throw Object.assign(new Error(`第 ${offset+i+1} 題：${message}`),{rowIndex:i}); };
+      if(!prompt || prompt.length>4000) fail("請填寫題目，最多 4000 字。");
+      if(options.some(s=>!s||s.length>1000)) fail("每個選項都要有文字，最多 1000 字。");
+      if(new Set(options).size!==options.length) fail("選項不能重複。");
+      const key=prompt.replace(/\s+/g," ");
+      if(seen.has(key)) fail(`與第 ${seen.get(key)} 題重複，請修改或取消勾選其中一題。`);
+      seen.set(key,i+1);
+      const changed=prompt!==original.prompt||options.some((v,j)=>v!==(original.displayOptions||original.options)[j])||row.answerIndex!==original.answerIndex;
+      if(!changed){chosen.push(original);return}
+      // The database represents a true/false pair in a fixed order. Keep the teacher's labels with it.
+      const binary=options.length===2;
+      const result=validate({prompt,options:binary?truthOptions:options,displayOptions:binary?options:undefined,answerIndex:row.answerIndex});
+      if(!result.question)fail(result.reason);
+      chosen.push(result.question);
+    });
+    if(!chosen.length)throw new Error("請至少勾選一題，再採用或儲存題庫。");
+    return chosen;
+  }
+  let editorNumber=0;
+  function mountQuestionEditor(container,rows,onChange=()=>{}) {
+    const group="teacher-edit-"+(++editorNumber), size=8;
+    let page=0;
+    const count=()=>rows.filter(row=>row.selected).length;
+    const summary=row=>`正解 ${"ABCD"[row.answerIndex]}・${row.options[row.answerIndex]}`;
+    function renderRows(){
+      const first=page*size, pages=Math.ceil(rows.length/size);
+      container.innerHTML=`<div class="edit-tools">
+        <strong data-selection-count>已勾選 ${count()} / ${rows.length} 題</strong>
+        <button type="button" class="link-button" data-select-all>全選</button>
+        <button type="button" class="link-button" data-select-none>全部取消</button>
+        ${pages>1?`<div><button type="button" class="link-button" data-edit-prev ${page?"":"disabled"}>上一頁</button> ${page+1} / ${pages} <button type="button" class="link-button" data-edit-next ${page+1<pages?"":"disabled"}>下一頁</button></div>`:""}
+      </div>
+      <p class="learn-note">只有勾選的題目會用在遊戲裡。展開「編輯題目」，點選正確答案旁的圓圈。修改後會移除該題的舊解析。</p>
+      <div class="edit-list">${rows.slice(first,first+size).map((row,n)=>{
+        const i=first+n;
+        return `<article class="edit-question" data-row="${i}">
+          <label class="edit-pick"><input type="checkbox" data-pick ${row.selected?"checked":""}>第 ${i+1} 題・${row.options.length===2?"是非題":"選擇題"}</label>
+          <p data-row-title>${esc(row.prompt)}</p>
+          <p class="custom-correct" data-row-answer>${esc(summary(row))}</p>
+          <details><summary>編輯題目與答案</summary>
+            <label class="edit-prompt">題目<textarea rows="2" data-prompt maxlength="4000">${esc(row.prompt)}</textarea></label>
+            <fieldset><legend>選項與正確答案</legend>
+              ${row.options.map((option,j)=>`<div class="edit-option">
+                <label><input type="radio" data-correct name="${group}-${i}" value="${j}" ${j===row.answerIndex?"checked":""} aria-label="設為正解 ${"ABCD"[j]}">${"ABCD"[j]}</label>
+                <textarea aria-label="選項 ${"ABCD"[j]}" data-option="${j}" maxlength="1000" rows="1">${esc(option)}</textarea>
+              </div>`).join("")}
+            </fieldset>
+            <button type="button" class="secondary" data-edit-done>完成編輯</button>
+          </details>
+        </article>`;
+      }).join("")}</div><p class="edit-error" role="alert" hidden></p>`;
     }
-    const exam = root.GUARDIAN_EXAM?.bindEditor(find("[data-digital-paper]"), {
-      readPdfText, loadScript: script, maxBytes: MAX_BYTES, esc, readWorkbook: readFile,
-      fromExamSections, questionPreview, downloadStandard,
-      adopt(questions) {
-        bank = bankFrom(questions, questions.length);
-        show();
-        message("請確認本場題數，再建立班級或儲存未知地點。");
+    function changed(){
+      container.querySelector("[data-selection-count]").textContent=`已勾選 ${count()} / ${rows.length} 題`;
+      container.querySelector(".edit-error").hidden=true;
+      onChange(count());
+    }
+    function showError(err,card){
+      const error=container.querySelector(".edit-error");
+      if(card)card.appendChild(error);
+      error.textContent=err.message;
+      error.hidden=false;
+      error.scrollIntoView?.({block:"nearest"});
+    }
+    container.oninput=e=>{
+      const el=e.target, card=el.closest("[data-row]");
+      if(!card)return;
+      const row=rows[Number(card.dataset.row)];
+      if(el.hasAttribute("data-pick"))row.selected=el.checked;
+      else if(el.hasAttribute("data-prompt"))row.prompt=el.value;
+      else if(el.hasAttribute("data-option"))row.options[Number(el.dataset.option)]=el.value;
+      else if(el.hasAttribute("data-correct"))row.answerIndex=Number(el.value);
+      else return;
+      card.querySelector("[data-row-title]").textContent=row.prompt;
+      card.querySelector("[data-row-answer]").textContent=summary(row);
+      changed();
+    };
+    container.onclick=e=>{
+      const b=e.target.closest("button");
+      if(!b)return;
+      if(b.hasAttribute("data-edit-done")){
+        const card=b.closest("[data-row]"), row=rows[Number(card.dataset.row)];
+        if(row.selected){
+          try{checkedQuestions([row],Number(card.dataset.row))}catch(err){
+            showError(err,card);
+            return;
+          }
+        }
+        b.closest("details").open=false;
+        return;
+      }
+      if(b.hasAttribute("data-select-all")||b.hasAttribute("data-select-none")){
+        const value=b.hasAttribute("data-select-all");
+        rows.forEach(row=>row.selected=value);
+        container.querySelectorAll("[data-pick]").forEach(input=>input.checked=value);
+        changed();
+      }else if(b.hasAttribute("data-edit-prev")||b.hasAttribute("data-edit-next")){
+        page+=b.hasAttribute("data-edit-next")?1:-1;
+        renderRows();
+      }
+    };
+    renderRows();
+    return { rows, count, read(){
+      try { return checkedQuestions(rows); }
+      catch(err) {
+        let card;
+        if(Number.isInteger(err.rowIndex)){
+          page=Math.floor(err.rowIndex/size);
+          renderRows();
+          card=container.querySelector(`[data-row="${err.rowIndex}"]`);
+          card.querySelector("details").open=true;
+          card.querySelector("[data-prompt]").focus();
+        }
+        showError(err,card);
+        throw err;
+      }
+    }};
+  }
+  function bindEditor(host, initial = null, heartsForCount = null) {
+    let bank=cleanBank(initial), editor=null;
+    const find=selector=>host.querySelector(selector);
+    const status=find("[data-bank-status]"), preview=find("[data-import-preview]");
+    const message=value=>{status.hidden=false;status.textContent=value};
+    function show(rows){
+      editor=null;
+      if(!bank){preview.innerHTML="";return}
+      const drawGroup="draw-mode-"+(++editorNumber);
+      preview.innerHTML=`<div class="custom-bank-settings">
+        <label><input type="checkbox" data-custom-enabled${bank.enabled?" checked":""}>開放「未知地點」隱藏關卡</label>
+        <fieldset class="custom-draw">
+          <legend>出題方式</legend>
+          <label><input type="radio" name="${drawGroup}" value="random" data-draw-random>
+            <span><b>隨機抽題</b><small>從勾選的題目中隨機抽取指定題數，同一場不重複。</small></span></label>
+          <label><input type="radio" name="${drawGroup}" value="selected" data-draw-selected>
+            <span><b>使用全部勾選題目</b><small>依下方題庫順序逐題出題。勾選幾題就出幾題。</small></span></label>
+        </fieldset>
+        <label data-count-label>本場隨機抽題數<input class="name-input" data-custom-count type="number" min="1" max="${bank.questions.length}" value="${bank.count}"></label>
+        <p data-bank-summary role="status" aria-live="polite"></p>
+        <details class="bank-edit"><summary>編輯題目與勾選出題範圍</summary><div data-bank-editor></div></details>
+        <div class="row exam-actions"><button class="link-button" type="button" data-bank-export>下載勾選的題目 Excel</button>
+        <button class="link-button" type="button" data-custom-clear>移除本次題庫</button></div>
+      </div>`;
+      const field=find("[data-custom-count]"), fixed=find("[data-draw-selected]"), random=find("[data-draw-random]");
+      fixed.checked=bank.drawMode==="selected";
+      random.checked=!fixed.checked;
+      function summarize(){
+        const n=editor.count(), count=fixed.checked?n:Number(field.value);
+        field.disabled=fixed.checked;
+        find("[data-count-label]").hidden=fixed.checked;
+        const valid=Number.isInteger(count)&&count>=1&&count<=n;
+        const detail=!n?"請至少勾選一題。":!valid?`請輸入 1～${n} 的整數。`:
+          `${fixed.checked?"依題庫順序出":"每場隨機抽"} ${count} 題${heartsForCount?`・守護心 ${heartsForCount(count)} 顆`:""}`;
+        find("[data-bank-summary]").textContent=`已勾選 ${n} 題・${detail}`;
+      }
+      field.oninput=random.onchange=fixed.onchange=summarize;
+      function updateCount(n){
+        const all=Number(field.value)===Number(field.max);
+        field.max=String(n);
+        if(all||Number(field.value)>n||Number(field.value)<1)field.value=n?String(n):"";
+        summarize();
+      }
+      editor=mountQuestionEditor(find("[data-bank-editor]"),rows||questionDraft(bank.questions),n=>{
+        updateCount(n);
+        message("已更新編輯內容。建立班級或儲存自訂題庫後，學生就會使用新答案。");
+      });
+      updateCount(editor.count());
+      find("[data-bank-export]").onclick=async()=>{
+        try{await downloadStandard(editor.read())}catch(err){message(err.message)}
+      };
+      find("[data-custom-clear]").onclick=()=>{bank=null;show();message("題庫已移除，儲存後生效。")};
+    }
+    const exam=root.GUARDIAN_EXAM?.bindEditor(find("[data-digital-paper]"),{
+      readPdfText,loadScript:script,maxBytes:MAX_BYTES,esc,readWorkbook:readFile,fromExamSections,downloadStandard,
+      editQuestions:(el,questions,changed)=>mountQuestionEditor(el,questionDraft(questions),changed),
+      reopenBank(){
+        if(!bank)return false;
+        const panel=preview.querySelector(".bank-edit");
+        panel.open=true;
+        panel.querySelector("summary").focus();
+        return true;
+      },
+      adopt(questions,rows){
+        bank=bankFrom(questions,questions.length);
+        show(rows);
+        message("已採用勾選的題目。請確認出題方式與題數，再建立班級或儲存自訂題庫。");
         find("[data-custom-count]").focus();
       }
     });
     show();
-    return { getBank() {
+    return { getBank(){
       exam?.checkReady();
-      if (!bank) return null;
-      const count = Number(find("[data-custom-count]").value);
-      if (!Number.isInteger(count) || count < 1 || count > bank.questions.length) throw new Error(`自訂題數請輸入 1～${bank.questions.length} 的整數。`);
-      return { ...bank, count, enabled: find("[data-custom-enabled]").checked };
-    } };
+      if(!bank)return null;
+      let questions;
+      try{questions=editor.read()}catch(err){preview.querySelector(".bank-edit").open=true;throw err}
+      const drawMode=find("[data-draw-selected]").checked?"selected":"random";
+      const count=drawMode==="selected"?questions.length:Number(find("[data-custom-count]").value);
+      if(!Number.isInteger(count)||count<1||count>questions.length)throw new Error(`自訂題數請輸入 1～${questions.length} 的整數。`);
+      const changed=drawMode!==bank.drawMode||questions.length!==bank.questions.length||questions.some((q,i)=>{
+        const old=bank.questions[i];
+        return q.prompt!==old.prompt||q.answerIndex!==old.answerIndex||JSON.stringify(q.displayOptions||q.options)!==JSON.stringify(old.displayOptions||old.options);
+      });
+      // Students cache questions by version. A changed key must invalidate their old bank.
+      bank=bankFrom(questions,count,find("[data-custom-enabled]").checked,changed?undefined:bank.version,drawMode);
+      return bank;
+    }};
   }
   root.GUARDIAN_CUSTOM = { validate, collect, fromRows, fromPdfText, fromExamSections, readFile, convertFile, standardRows, downloadStandard, bankFrom, cleanBank, editorMarkup, bindEditor };
 })(typeof window !== "undefined" ? window : globalThis);

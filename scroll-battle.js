@@ -401,7 +401,14 @@
       r.recorded[qi] = true;
       recordFirstAnswer(r, qi, result.outcome === "correct");
     }
-    if (r.story) state.battleStats = readingStatsAfterAnswer(state.battleStats, result.outcome, firstTry);
+    if (r.story) {
+      state.battleStats = readingStatsAfterAnswer(state.battleStats, result.outcome, firstTry);
+      var card = state.deck[r.firstNumber - 1 + qi];
+      if (result.outcome === "wrong") {
+        if (!card.mistakes) card.mistakes = [];
+        card.mistakes.push({ text: item.options[option], reason: item.hint });
+      }
+    }
     if (result.outcome === "correct") {
       sfxPlay("item");
       r.status = "答對了！" + item.explain;

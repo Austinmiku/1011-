@@ -81,4 +81,27 @@ for (const [key, questions] of Object.entries(bank)) {
   });
 }
 
+const run=code=>vm.runInContext(code,context);
+run('state.teacherMode=false;state.cloudClass=null;state.hpMax=5;state.hp=1');
+for(let level=1;level<=8;level++){
+  run(`state.level=${level};state.deck=makeDeck();state.battleStats={correct:state.deck.length,firstCorrect:state.deck.length,firstMs:[65000],wrong:0,startHp:1}`);
+  assert.equal(run('storyScore().score'),100);
+  assert.doesNotMatch(run('rewardAdaptiveNote()'),/錯題複習/);
+  run('state.battleStats.firstCorrect--;state.battleStats.wrong++;state.deck[0].mistakes=[{text:"錯誤選項",reason:"原因"}]');
+  const note=run('rewardAdaptiveNote()');
+  assert.ok(run('storyScore().score')<100);
+  assert.match(note,/錯題複習・1 題/);
+  assert.match(note,/錯誤選項.*原因/);
+  assert.ok(note.includes(run('esc(curriculum.units[state.level-1].title)')));
+  assert.ok(note.includes(run('esc(state.deck[0].choices[state.deck[0].correct].text)')));
+  assert.ok(note.includes(run('esc(state.deck[0].explain)')));
+}
+vm.runInContext(fs.readFileSync(path.join(__dirname,'reading-groups.js'),'utf8'),context);
+for(const level of [4,8]){
+  run(`state.level=${level};state.readingPlan={group:window.GUARDIAN_READING_GROUPS[activeQuestionKey()][0]}`);
+  const passage=run('state.readingPlan.group');
+  const item=passage.questions[0];
+  const review=run('storyReview({reading:true,index:0,mistakes:[{text:"誤選",reason:"看第一段"}]},3)');
+  for(const value of [passage.title,passage.paragraphs[0],item.prompt,item.options[item.answer],item.explain])assert.ok(review.includes(value));
+}
 console.log('8×15 source-paper bank, uniform 5-hit scale, ten-question draws and shuffled answers passed');
