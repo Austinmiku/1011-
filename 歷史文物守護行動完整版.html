@@ -1497,12 +1497,17 @@
 @media (prefers-reduced-motion:no-preference){.expedition-screen,.expedition-result{animation:expeditionRise .35s ease both}@keyframes expeditionRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}}
 </style>
 <link rel="stylesheet" href="scroll-battle.css?v=20261121-1">
+<style>
+    .tools [data-guardian-music][aria-pressed="true"]{border-color:#e8be70;color:#ffe5ae}
+    @media(max-width:430px){header .tools{grid-template-columns:repeat(2,minmax(0,1fr))}header .tools #pauseBtn{grid-column:1/-1}}
+    @media(min-width:701px) and (max-width:1080px){.shell>header{flex-wrap:wrap}.shell>header .tools{justify-content:flex-start}}
+  </style>
 </head>
 <body>
   <div class="shell">
     <header>
       <div class="brand"><div class="seal" aria-hidden="true">守</div><div><h1>臺灣故事守護隊</h1><div class="sub">課堂探究冒險</div></div></div>
-      <div class="tools"><div class="progress" id="progress" role="meter" aria-label="已修復文物" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"></div><button class="mini teacher-only" id="pauseBtn" type="button" hidden>教師暫停</button><button class="mini" id="largeBtn" type="button" aria-pressed="false">放大文字</button><button class="mini" id="homeBtn" type="button">關卡地圖</button><button class="mini home-link" id="titleBtn" type="button">回到首頁</button></div>
+      <div class="tools"><div class="progress" id="progress" role="meter" aria-label="已修復文物" aria-valuemin="0" aria-valuemax="8" aria-valuenow="0"></div><button class="mini teacher-only" id="pauseBtn" type="button" hidden>教師暫停</button><button class="mini" id="bgmToggle" data-guardian-music type="button" aria-pressed="true">音樂：開</button><button class="mini" id="largeBtn" type="button" aria-pressed="false">放大文字</button><button class="mini" id="homeBtn" type="button">關卡地圖</button><button class="mini home-link" id="titleBtn" type="button">回到首頁</button></div>
     </header>
     <main id="app" tabindex="-1" aria-label="遊戲內容"></main>
   </div>
@@ -1767,6 +1772,7 @@ function showOpening(){
       <p>黑霧帶走了八件文物。<br>和檔檔一起蒐集線索，找回臺灣的故事。</p>
       <div class="opening-actions">
         <button class="primary opening-start" id="enterStory" type="button">進入劇情</button>
+        <button class="secondary opening-skip" data-guardian-music type="button" aria-pressed="true">音樂：開</button>
         <button class="secondary opening-skip" id="skipOpeningStory" type="button">跳過劇情</button>
       </div>
     </div>
@@ -2783,6 +2789,87 @@ if(params.has("scrollPreview")||params.has("level")||params.has("map")){
   showOpening();
   coreImages.forEach(preloadImage);
 }
+</script>
+<script>
+// 臺灣故事守護隊：讓音樂獨立於答題與按鈕音效。
+(() => {
+  const app = document.getElementById("app");
+  const toggle = document.getElementById("bgmToggle");
+  if (!app || !toggle || typeof Audio !== "function") return;
+  const key = "guardian-bgm-v1";
+  const sea = "01_海圖上的風.wav";
+  const clues = "02_檔檔的線索.wav";
+  const restored = "03_文物甦醒時.wav";
+  const player = new Audio();
+  player.loop = true;
+  player.preload = "none";
+  let enabled = true, unlocked = false, current = "", revision = 0, frame = 0;
+  try { enabled = localStorage.getItem(key) !== "off"; } catch {}
+
+  function track() {
+    if (document.hidden || document.body.classList.contains("classroom-paused") ||
+        app.querySelector(".intro-cinema, video, .teacher-screen")) return "";
+    if (app.querySelector(".reward-done, .score-screen, .expedition-result, .play-feedback")) return restored;
+    if (app.querySelector(".opening-cover, .student-handbook, .hero, .map-head, .expedition-screen, .departure")) return sea;
+    if (app.querySelector(".load-screen")) return current;
+    return clues;
+  }
+
+  function sync() {
+    const wanted = enabled && unlocked ? track() : "";
+    for (const button of document.querySelectorAll("[data-guardian-music]")) {
+      button.setAttribute("aria-pressed", String(enabled));
+      button.textContent = enabled ? "音樂：開" : "音樂：關";
+      button.title = wanted ? wanted.slice(3, -4) : "背景音樂";
+    }
+    if (wanted === current) return;
+    const token = ++revision;
+    cancelAnimationFrame(frame);
+    player.pause();
+    current = wanted;
+    if (!wanted) return;
+    if (player.getAttribute("src") !== wanted) player.src = wanted;
+    player.volume = 0;
+    const failed = () => {
+      if (token !== revision) return;
+      current = "";
+      unlocked = false;
+    };
+    try {
+      Promise.resolve(player.play()).then(() => {
+        if (token !== revision) return;
+        const start = performance.now();
+        const volume = wanted === clues ? 0.17 : 0.25;
+        function fade(now) {
+          if (token !== revision) return;
+          const fraction = Math.max(0, Math.min(1, (now - start) / 480));
+          player.volume = volume * fraction;
+          if (fraction < 1) frame = requestAnimationFrame(fade);
+        }
+        frame = requestAnimationFrame(fade);
+      }).catch(failed);
+    } catch { failed(); }
+  }
+
+  // 第一次點擊時取得播放權限。若直接進入影片，等劇情結束再播放。
+  document.addEventListener("click", event => {
+    if (event.target.closest?.("[data-guardian-music]")) {
+      enabled = !enabled;
+      try { localStorage.setItem(key, enabled ? "on" : "off"); } catch {}
+    } else if (unlocked) return;
+    unlocked = true;
+    if (!event.target.closest?.("#enterStory")) sync();
+  }, true);
+  const observer = new MutationObserver(sync);
+  observer.observe(app, { childList: true });
+  observer.observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  document.addEventListener("visibilitychange", sync);
+  window.addEventListener("pagehide", () => { unlocked = false; sync(); });
+  window.addEventListener("pageshow", event => {
+    if (event.persisted) { unlocked = true; sync(); }
+  });
+  sync();
+})();
 </script>
 </body>
 </html>
