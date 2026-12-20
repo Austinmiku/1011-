@@ -2800,6 +2800,7 @@ if(params.has("scrollPreview")||params.has("level")||params.has("map")){
   const sea = "01_海圖上的風.wav";
   const clues = "02_檔檔的線索.wav";
   const restored = "03_文物甦醒時.wav";
+  const battle = "04_黑霧決戰.wav";
   const player = new Audio();
   player.loop = true;
   player.preload = "none";
@@ -2809,6 +2810,7 @@ if(params.has("scrollPreview")||params.has("level")||params.has("map")){
   function track() {
     if (document.hidden || document.body.classList.contains("classroom-paused") ||
         app.querySelector(".intro-cinema, video, .teacher-screen")) return "";
+    if (app.querySelector(".battle-screen")) return battle;
     if (app.querySelector(".reward-done, .score-screen, .expedition-result, .play-feedback")) return restored;
     if (app.querySelector(".opening-cover, .student-handbook, .hero, .map-head, .expedition-screen, .departure")) return sea;
     if (app.querySelector(".load-screen")) return current;
