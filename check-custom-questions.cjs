@@ -77,6 +77,18 @@ setImmediate(()=>{
   assert.equal(run('state.hpMax'),3);
   assert.deepEqual(plain(run('state.deck.map(q=>q.text)')),['第1題','第6題','第14題']);
   assert.deepEqual(plain(run('state.entry++;makeDeck().map(q=>q.text)')),['第1題','第6題','第14題']);
+  const group={id:"articleA",type:"閱讀素養題",title:"老街",passage:"老街有一座廟。"};
+  ctx.groupBank=custom.cleanBank(custom.bankFrom(all.slice(0,8).map((q,i)=>i<5?{...q,group}:q),6));
+  run('state.cloudClass.customBank=groupBank;prepare(9)');
+  for(let n=0;n<12;n++){
+    const deck=plain(run("state.entry++;makeDeck()"));
+    assert.equal(deck.length,6);
+    assert.equal(new Set(deck.map(q=>q.id)).size,6);
+    const grouped=deck.filter(q=>q.group);
+    assert.ok(grouped.length>=3);
+    assert.ok(grouped.every((q,j)=>q.part===j+1&&q.parts===grouped.length&&deck.indexOf(q)===deck.indexOf(grouped[0])+j));
+    assert.deepEqual(grouped.map(q=>q.text),grouped.map(q=>q.text).sort());
+  }
   run('showMap();state.cloudClass.customBank.enabled=false;showMap()');assert.doesNotMatch(markup,/data-custom-level/);
   console.log('Custom import filtering, PDF answer keys, 23-question hidden battle, selected order, 6-heart cap, defeat, scoring and story isolation passed');
 });

@@ -41,9 +41,129 @@
     const position = answerIndex(value);
     return position >= 0 ? position : options.indexOf(text(value));
   }
+  const groupType = value => {
+    const name=text(value).replace(/\s/g,"");
+    if (/^(?:閱讀素養|素養閱讀|素養導向(?:閱讀)?題|閱讀理解|素養題(?!組))/.test(name)) return "閱讀素養題";
+    return /^(?:(?:判斷|閱讀|資料|素養|綜合|混合|圖表)?題組|閱讀測驗|閱讀題)/.test(name) ? "題組題" : "";
+  };
+  function cleanGroup(group) {
+    if (!group || !groupType(group.type)) return null;
+    const id=String(group.id??"").trim(), title=String(group.title??"").trim();
+    const passage=String(group.passage??"").replace(/\r/g,"").trim();
+    if (!id || id.length>100 || !title || title.length>100 || !passage || passage.length>20000) return null;
+    return {id,type:groupType(group.type),title,passage};
+  }
+  // Keep the passage separate from the prompt. Only numbers at the start of a line can open a subquestion.
+  function passageCandidates(section,ordinal) {
+    const {type,title=""}=section, source=`${type} ${ordinal}`;
+    const content=stripVerticalReminder(section.body).replace(/\f/g,"").split("\n")
+      .filter(line=>!paperReminder.test(tidy(line).replace(/\s/g,""))&&!/^[-—－]\s*\d{1,3}\s*[-—－]$/.test(tidy(line))).join("\n");
+    const lines=content.split("\n"), normalized=lines.map(documentText);
+    const header=title.replace(/^[◎◆●※\s]*(?:[一二三四五六七八九十\d]+[、.．]\s*)?/,"");
+    const skip=reason=>({rows:[],skip:{source,reason}});
+    if(questionNeedsImage(header)||/請打[✓✔]|複選|多選/.test(header))return skip("需要圖表或複選，請對照原卷。");
+    const mark=String.raw`\(\s*([A-D1-4①②③④]|${truthMarks})?\s*\)`;
+    const pattern=new RegExp(String.raw`^(?:${mark}\s*)?(?:第\s*(\d{1,3})\s*題\s*[:.、]?|(\d{1,3})\s*[.、:)])(?!\d)\s*(?:${mark}\s*)?`,"i");
+    const paren=new RegExp(String.raw`^(?:${mark}\s*)?\((\d{1,3})\)\s*(?:${mark}\s*)?`,"i");
+    const numbered=normalized.some(line=>pattern.test(line));
+    const starts=[];
+    normalized.forEach((line,i)=>{
+      const hit=numbered?pattern.exec(line):paren.exec(line);
+      if(!hit)return;
+      const number=Number(hit[2]||hit[3]), answer=hit[1]||hit[numbered?4:3]||"";
+      const first=line.slice(hit[0].length);
+      // A list in the passage can look like "1. 原因：…" before the real questions.
+      if(!answer && !hit[0].includes("(") && /^[^。?:]{1,14}:/.test(first) && !/[?①]/.test(first) &&
+          !/^\s*(?:①|\([A1]\)|A[.、])/.test(normalized[i+1]||""))return;
+      starts.push({i,number,answer,first});
+    });
+    if(!starts.length)return skip("找不到子題，請把每個題號放在新的一行。");
+    // PDF fonts can expose radicals as separate glyphs, with layout spaces between characters.
+    const cleanLine=line=>line.replace(/[\u2e80-\u2fff]/g,c=>c.normalize("NFKC"))
+      .replace(/([\p{Script=Han}「『【《])\s+(?=[\p{Script=Han}。；，！？』」】》])/gu,"$1").trim();
+    let intro=lines.slice(0,starts[0].i).map(cleanLine).filter(Boolean);
+    // A preceding map sometimes appears at the end of a PDF text column.
+    const compass=intro.findIndex((line,i)=>line==="北"&&/^(東西|西東)$/.test(intro[i+1])&&intro[i+2]==="南");
+    if(compass>0)intro=intro.slice(0,compass);
+    intro=intro.filter(line=>!/^[(（]?(?:每題|每答|共)[\d一二三四五六七八九十每答題分共，, （）()]+$/.test(line));
+    const tail=header.match(/^(?:.*?題組[一二三四五六七八九十\d]*|.*?素養題|閱讀測驗|題組題)\s*[:：]\s*(.+)$/)?.[1];
+    if(tail&&!/^(?:每題|共\d|請|依據|閱讀下)/.test(tail))intro.unshift(tail);
+    const instruction=/^(?:請)?(?:先|仔細)?閱讀(?:下列|以下|下面|下文|短文|文章|資料|情境|對話|材料).{0,32}(?:作答|回答|問題|答題|第.*題)[：:，,。.!！\s]*$/;
+    while(intro.length&&instruction.test(intro[0]))intro.shift();
+    let heading=header.match(/^[（(][一二三四五六七八九十]+[）)]\s*(.{1,40})$/)?.[1]||source;
+    if(intro.length>1 && (root.GUARDIAN_EXAM?.isArticleTitle(intro[0]) || /^(?:[【《〈「].{1,50}[】》〉」]|(?:篇名|標題)[:：].+|[^，。！？；：、,.?!:]{2,18})$/.test(intro[0]))){
+      heading=intro.shift().replace(/^(?:篇名|標題)[:：]\s*|^[【《〈「]|[】》〉」]$/g,"");
+    }
+    const passage=intro.join("\n").replace(/([\p{Script=Han}，、])\n(?=\p{Script=Han})/gu,"$1").trim();
+    if(!passage)return skip("找不到共用文章，請把文章放在題組標題和第一個子題之間。");
+    if(questionNeedsImage(passage)||/^(?:請)?(?:看圖|讀圖|觀察下圖)/.test(header))return skip("這組需要圖片或圖表，請先改成文字資料。");
+    const group={id:"g"+ordinal,type,title:heading,passage};
+    const rows=starts.map(({i,number,answer,first},k)=>{
+      const block=[first,...normalized.slice(i+1,starts[k+1]?.i)].join("\n");
+      const question=splitChoices(block,answer);
+      const binary=isTruthPair(question.options)||(!question.options.length&&truthAnswerIndex(question.answer)>=0);
+      return {...question,number,type:binary?TRUE_FALSE:CHOICE,group,requiresImage:questionNeedsImage(question.prompt),source:`${source} 第 ${number} 題`};
+    });
+    return {rows};
+  }
+  function groupedPaper(chosen, sections, answerText) {
+    const rows=[],skipped=[],picked=new Set(chosen);
+    let ordinal=0;
+    for(const section of sections){
+      if(groupType(section.type)){
+        const result=passageCandidates(section,++ordinal);
+        if(result.skip&&picked.has(section)&&section.body.trim())skipped.push(result.skip);
+        for(const row of result.rows)rows.push({...row,section});
+      }else if(["選擇題",TRUE_FALSE,"待分類"].includes(section.type)){
+        const body=stripVerticalReminder(section.body).split("\n").filter(line=>!paperReminder.test(tidy(line).replace(/\s/g,""))).join("\n");
+        const prefix=section.type==="待分類"?"":section.type+"\n";
+        for(const row of documentCandidates(prefix+body,"試卷"))rows.push({...row,section});
+      }
+    }
+    // A key headed by a module applies to that module only. Never guess between repeated numbers.
+    function useKey(value){
+      const parts=new Map();
+      let scope="";
+      for(const line of String(value).split("\n")){
+        const name=text(line).replace(/[\s【】]/g,"").replace(/^(?:[一二三四五六七八九十\d]+[、.]|\([一二三四五六七八九十]+\))/,"");
+        const local=name.match(/^(?:第)?(?:題組([一二三四五六七八九十\d]+)|([一二三四五六七八九十\d]+)題組)(?:答案|解答)?[:：]?$/);
+        if(local){
+          const mark=local[1]||local[2];
+          scope="g"+(Number(mark)||"〇一二三四五六七八九十".indexOf(mark));
+          continue;
+        }
+        const label=groupType(name)||(/^(?:是非題|判斷題)/.test(name)?TRUE_FALSE:/^(?:選擇題|單選題)/.test(name)?"選擇題":"");
+        if(label){scope=label;continue}
+        if(!parts.has(scope))parts.set(scope,[]);
+        parts.get(scope).push(line);
+      }
+      for(const [type,lines] of parts){
+        const regular=new Set(rows.filter(q=>!q.group).map(q=>q.type+":"+q.number));
+        const candidates=rows.filter(q=>type?q.section.type===type||q.group?.id===type:
+          !(q.group&&q.answer&&regular.has(q.type+":"+q.number)));
+        const data=lines.join("\n");
+        const keys=detachedKeys(data);
+        for(const row of candidates){
+          if(row.group&&!row.options.length&&!row.answer&&keys[TRUE_FALSE].has(row.number))row.type=TRUE_FALSE;
+        }
+        const copies=documentCandidates(data,"答案卷").filter(q=>validate(q).question);
+        if(copies.length)applyAnswerSheet(candidates,data);
+        else applyAnswerKeys(candidates,keys);
+      }
+    }
+    for(const sec of sections.filter(s=>s.type==="答案"))useKey(sec.title+"\n"+sec.body);
+    if(answerText)useKey(answerText);
+    const result=collect(rows.filter(q=>picked.has(q.section)));
+    result.skipped.unshift(...skipped);
+    result.formats=["文字試卷自動分題","題組與共用文章"];
+    if(answerText)result.formats.push("搭配答案卷核對");
+    return result;
+  }
   function validate(raw) {
     if (!raw || typeof raw !== "object") return { reason: "題目格式不符" };
     const prompt = text(raw.prompt), given = Array.isArray(raw.options) ? raw.options.map(text) : [], type = text(raw.type);
+    const group=cleanGroup(raw.group);
+    if(raw.group&&!group)return {reason:"請確認題組標題與共用文章，標題最多 100 字，文章最多 20000 字。"};
     const taggedTruth = truthType.test(type), binary = taggedTruth || isTruthPair(given);
     const implicitTruth = binary && given.length === 0, options = implicitTruth ? truthOptions : given;
     if (type && !taggedTruth && !/^(?:單選題?|選擇題?|四選一|single|choice)$/i.test(type)) return { reason: "題型須為是非題或四選一題" };
@@ -60,7 +180,7 @@
     const labels = binary ? truthOptions : options;
     const displayOptions = binary && Array.isArray(raw.displayOptions) ? order.map(i=>text(raw.displayOptions[i])) : null;
     if(displayOptions && (displayOptions.some(v=>!v||v.length>1000)||new Set(displayOptions).size!==2))return {reason:"是非題的兩個選項須有不同的文字"};
-    return { question: { prompt, options: [...labels], ...(displayOptions?{displayOptions}:{}), answerIndex: order.indexOf(index), explanation,
+    return { question: { prompt, ...(group?{group}:{}), options: [...labels], ...(displayOptions?{displayOptions}:{}), answerIndex: order.indexOf(index), explanation,
       optionFeedback: order.map((original, i) => text(text(provided[original]).slice(0, 1000) || (original === index ? (explanation || `答案是「${(displayOptions||labels)[i]}」。`) : ""))) } };
   }
   function collect(candidates) {
@@ -85,8 +205,8 @@
     const title = numbered ? numbered[1] : compact.replace(/^\d+[、.]/, "");
     const choiceTitle = /^(?:選擇題|單選題|四選一|單題)(?:[(:：、,]|$)/.test(title);
     const truth = /^(?:是非題|判斷題|對錯題)(?:[(:：、,]|$)/.test(title);
-    if (!numbered && !choiceTitle && !truth && !/^(?:問答題|簡答題|填充題|配合題|勾選題|複選題|多選題|閱讀題組|閱讀測驗|題組題?)(?:[(:：、,]|$)/.test(title)) return null;
-    return { title, type: truth ? TRUE_FALSE : choiceTitle && !/複選|多選|勾選/.test(title) ? CHOICE : UNSUPPORTED };
+    if (!numbered && !choiceTitle && !truth && !/^(?:問答題|簡答題|填充題|配合題|勾選題|複選題|多選題|閱讀題組|閱讀測驗|閱讀素養題?|素養題|題組題?)(?:[(:：、,]|$)/.test(title)) return null;
+    return { title, type: groupType(title) || (truth ? TRUE_FALSE : choiceTitle && !/複選|多選|勾選/.test(title) ? CHOICE : UNSUPPORTED) };
   }
   const playable = type => type === TRUE_FALSE || type === CHOICE;
   const questionNeedsImage = prompt => /[上下左右][圖表]|附圖|如圖|圖片中|圖中|[圖表]\([一二三四五六七八九十\d]+\)|圖表(?:中|後|的解讀)|看圖|依(?:據|照)?圖表|哪(?:一)?個符號表示/.test(text(prompt).replace(/\s/g, ""));
@@ -231,6 +351,8 @@
     return applyAnswerKeys(candidates, filled.size ? null : detachedKeys(answerText), filled);
   }
   function fromPdfText(value, answerText = "", source = "PDF") {
+    const parts=root.GUARDIAN_EXAM?.sectionsOf(value);
+    if(parts?.some(s=>groupType(s.type)&&passageCandidates(s,1).rows.length))return groupedPaper(parts,parts,answerText);
     const candidates = documentCandidates(value, source);
     const matched = answerText ? applyAnswerSheet(candidates, answerText) : 0;
     const result = collect(candidates);
@@ -246,6 +368,7 @@
   const paperReminder = /^(?:第\d{1,3}頁|翻面繼續作答|繼續寫第[一二三四五六七八九十\d]+頁|請(?:再)?仔細檢查(?:答案)?[!！。]?|背面還有題目[喔哦]?[!！。]?|還有一張加油[!！。]?)$/;
   const stripVerticalReminder = value => value.replace(/(?:^|\n)[ \t]*請\s*(?:再\s*)?仔\s*細\s*檢\s*查(?:\s*答\s*案)?\s*[!！。]?[ \t]*(?=\n|$)/g,"\n");
   function fromExamSections(chosen, sections, answerText = "") {
+    if(sections.some(section=>groupType(section.type))&&chosen.some(s=>groupType(s.type)||["選擇題",TRUE_FALSE,"待分類"].includes(s.type)))return groupedPaper(chosen,sections,answerText);
     const choiceSections = chosen.filter(({ type }) => type === "選擇題" || type === TRUE_FALSE || type === "待分類");
     if (!choiceSections.length) return null;
     const paper = choiceSections.map(({ type, body }) => {
@@ -258,7 +381,7 @@
   function fromRows(sheets) {
     const candidates = [], skipped = [], formats = new Set(), keys = new Map();
     const key = value => text(value).toLowerCase().replace(/\([^)]*\)/g, "").replace(/[\s_:：]/g, "");
-    const aliases = {prompt:["題目","題幹","問題","試題","試題內容","題目內容","題目及選項","題目與選項","prompt","question","questiontext"],answer:["答案","正確答案","標準答案","正解","解答","答案代號","answer","correct","correctanswer"],number:["題號","題次","編號","序號","no","id","questionid"],explanation:["解析","詳解","解釋","題目解析","explanation"],type:["題型","類型","type"]};
+    const aliases = {prompt:["題目","題幹","問題","試題","試題內容","題目內容","題目及選項","題目與選項","prompt","question","questiontext"],answer:["答案","正確答案","標準答案","正解","解答","答案代號","answer","correct","correctanswer"],number:["題號","題次","編號","序號","no","id","questionid"],explanation:["解析","詳解","解釋","題目解析","explanation"],type:["題型","類型","type"],passage:["共用文章","文章","文章內容","短文","閱讀文本","閱讀材料","題組內容","題組文章","共用題幹","passage"],title:["文章標題","標題","篇名","題組標題","title"],gid:["題組編號","題組代碼","題組id","groupid"]};
     const tables = sheets.map(sheet => {
       const header = sheet.rows.findIndex(row => row.some(v => aliases.prompt.includes(key(v))) || (row.some(v => aliases.answer.includes(key(v))) && row.some(v => aliases.number.includes(key(v)))));
       const headers = header < 0 ? [] : sheet.rows[header].map(key), find = names => headers.findIndex(h => names.includes(h));
@@ -269,15 +392,16 @@
         return active;
       });
       const columns = Object.fromEntries(Object.entries(aliases).map(([name, list]) => [name,find(list)]));
-      const hasPlayable = playable(named?.type) || rowHeadings.some(h=>playable(h?.type)) || (header < 0 && sheet.rows.some(row=>row.filter(v=>text(v)).length===1 && row.some(v=>documentText(v).split("\n").some(line=>playable(majorHeading(line)?.type)))));
+      const textGroups=header<0&&(groupType(named?.title)||sheet.rows.some(row=>row.some(v=>groupType(text(v).replace(/^[一二三四五六七八九十]+[、.]/,"")))));
+      const hasPlayable = !!textGroups || columns.passage>=0 || playable(named?.type) || rowHeadings.some(h=>playable(h?.type)) || (header < 0 && sheet.rows.some(row=>row.filter(v=>text(v)).length===1 && row.some(v=>documentText(v).split("\n").some(line=>playable(majorHeading(line)?.type)))));
       const hasTaggedTruth = columns.type >= 0 && sheet.rows.slice(header + 1).some(row => truthType.test(text(row[columns.type])));
       return {sheet,header,headers,find,named,sections,hasPlayable,hasTaggedTruth,columns};
     });
     const hasTypedSection = tables.some(t=>t.hasPlayable);
     const accepts = (table, index) => {
       const type = table.sections[index];
-      if (playable(type)) return true;
-      return type === "" && (!hasTypedSection || truthType.test(text(table.sheet.rows[index][table.columns.type])));
+      if (playable(type)|| (table.columns.passage>=0&&groupType(type))) return true;
+      return type === "" && (table.columns.passage>=0 || !hasTypedSection || truthType.test(text(table.sheet.rows[index][table.columns.type])));
     };
     if (hasTypedSection) formats.add("優先擷取選擇題及是非題大題");
     tables.filter(t => t.columns.prompt < 0 && t.columns.answer >= 0 && t.columns.number >= 0).forEach(t => {
@@ -309,19 +433,37 @@
           formats.add("無表頭題庫");
         } else {
           const copy = [t.named?.title || "", ...sheet.rows.map(row => row.filter(v => text(v)).join("\n"))].join("\n");
-          const found = documentCandidates(copy,sheet.name);
+          const found = fromPdfText(copy,"",sheet.name).questions.map(q=>q.group?{...q,group:{...q.group,id:`sheet${tables.indexOf(t)}-${q.group.id}`}}:q);
           if (found.length) {candidates.push(...found);formats.add("試卷文字自動分題");} else skipped.push({source:sheet.name,reason:"無法辨識題目與選項欄位；可改用範本或附題號的試卷格式"});
         }
         continue;
       }
       formats.add("自動辨識 Excel 欄位");
       const optColumns = [0,1,2,3].map(n => find([String.fromCharCode(97 + n),`選項${String.fromCharCode(97 + n)}`,`選項${n + 1}`,`選項${"一二三四"[n]}`,`選項${"甲乙丙丁"[n]}`,`答案${String.fromCharCode(97 + n)}`,`option${String.fromCharCode(97 + n)}`,`option${n + 1}`]));
+      const groups=new Map();
+      let lastGroup;
       const merged = find(["選項","所有選項","答案選項","options","choices"]);
       const extra = headers.map((h,i) => /^(?:選項|option|答案)?(?:[e-z]|[5-9]|\d{2,}|五|戊)$/.test(h) ? i : -1).filter(i => i >= 0);
       sheet.rows.slice(header + 1).forEach((row,i) => {
         if (!accepts(t,header+i+1) || row.every(v => !text(v))) return;
         const n = text(row[columns.number]), answer = text(row[columns.answer]) || (numbers.get(n) === 1 ? keys.get(n) : "") || "";
-        const type = row[columns.type] || t.sections[header+i+1];
+        let type=row[columns.type] || t.sections[header+i+1];
+        const declared=groupType(type)||groupType(t.sections[header+i+1]);
+        const passage=String(row[columns.passage]??"").trim(), title=String(row[columns.title]??"").trim(), gid=text(row[columns.gid]);
+        let group;
+        if(passage||declared||gid||(title&&columns.passage>=0)){
+          const key=gid||title||passage;
+          group=key?groups.get(key):lastGroup;
+          if(passage&&(!group||group.passage!==passage)){
+            group={id:`sheet${tables.indexOf(t)}-${i}`,title:title||`${declared||"題組題"} ${groups.size+1}`,passage,type:declared||"題組題"};
+            groups.set(key,group);
+          }
+          if(!group||questionNeedsImage(group.passage)){
+            skipped.push({source:`${sheet.name} 第 ${header+i+2} 列`,reason:"請填入共用文章，含圖表的題組請改用文字。"});return;
+          }
+          lastGroup=group;
+          if(groupType(type))type=truthAnswerIndex(answer)>=0?TRUE_FALSE:CHOICE;
+        }else lastGroup=null;
         let options = optColumns.map(c => c < 0 ? "" : row[c]);
         if (truthType.test(text(type)) && !options.some(value => text(value))) options = [];
         else if (!options.slice(2).some(value => text(value)) && isTruthPair(options.slice(0,2))) options = options.slice(0,2);
@@ -334,13 +476,13 @@
         }
         if (extra.some(c => text(row[c]))) question.options.push("額外選項");
         const feedback = [0,1,2,3].map(n => {const c=find([`解析${String.fromCharCode(97+n)}`,`選項${String.fromCharCode(97+n)}解析`,`feedback${String.fromCharCode(97+n)}`]);return c<0?"":row[c]});
-        candidates.push({...question,explanation:row[columns.explanation] || question.explanation,type,optionFeedback:feedback,source:`${sheet.name} 第 ${header + i + 2} 列`});
+        candidates.push({...question,group,explanation:row[columns.explanation] || question.explanation,type,optionFeedback:feedback,source:`${sheet.name} 第 ${header + i + 2} 列`});
       });
     }
     const result=collect(candidates.map(q=>({...q,requiresImage:q.requiresImage || questionNeedsImage(q.prompt)})));result.skipped.unshift(...skipped);result.formats=[...formats];return result;
   }
   const loading = new Map();
-  const toolBase = document.currentScript?.src || document.baseURI;
+  const toolBase = typeof document!=="undefined" ? document.currentScript?.src || document.baseURI : "";
   const toolReady = {
     "vendor/xlsx.full.min.js": () => typeof root.XLSX?.read === "function",
     "vendor/pdf.worker.js": () => !!root.pdfjsWorker?.WorkerMessageHandler,
@@ -455,16 +597,16 @@
     return {...result,fileName:file.name,answerFileName:answerFile?.name};
   }
   function standardRows(questions) {
-    const customLabels=questions.some(q=>q.displayOptions);
-    return [["題目","選項A","選項B","選項C","選項D","答案","解析","題型","解析A","解析B","解析C","解析D",...(customLabels?["顯示文字A","顯示文字B"]:[])],
+    const customLabels=questions.some(q=>q.displayOptions), grouped=questions.some(q=>q.group);
+    return [["題目","選項A","選項B","選項C","選項D","答案","解析","題型","解析A","解析B","解析C","解析D",...(customLabels?["顯示文字A","顯示文字B"]:[]),...(grouped?["題組編號","文章標題","共用文章"]:[])],
       ...questions.map(q => [q.prompt, ...Array.from({length:4}, (_, i) => q.options[i] || ""),
-        String.fromCharCode(65 + q.answerIndex), q.explanation, q.options.length === 2 ? TRUE_FALSE : CHOICE,
-        ...Array.from({length:4}, (_, i) => q.optionFeedback[i] || ""),...(customLabels?(q.displayOptions||["",""]):[])])];
+        String.fromCharCode(65 + q.answerIndex), q.explanation, q.group?.type || (q.options.length === 2 ? TRUE_FALSE : CHOICE),
+        ...Array.from({length:4}, (_, i) => q.optionFeedback[i] || ""),...(customLabels?(q.displayOptions||["",""]):[]),...(grouped?[q.group?.id||"",q.group?.title||"",q.group?.passage||""]:[])])];
   }
   async function downloadStandard(questions) {
     await script("vendor/xlsx.full.min.js");
     const workbook = root.XLSX.utils.book_new(), sheet = root.XLSX.utils.aoa_to_sheet(standardRows(questions));
-    sheet["!cols"] = [48,24,24,24,24,8,55,12,40,40,40,40,24,24].map(wch => ({wch}));
+    sheet["!cols"] = [48,24,24,24,24,8,55,12,40,40,40,40,24,24,50,30,65].map(wch => ({wch}));
     root.XLSX.utils.book_append_sheet(workbook,sheet,"題庫");
     const bytes = root.XLSX.write(workbook,{bookType:"xlsx",type:"array"});
     const url = URL.createObjectURL(new Blob([bytes],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"}));
@@ -486,8 +628,10 @@
   }
   // Each preview owns a draft. Nothing reaches the class until the teacher adopts and saves it.
   function questionDraft(questions) {
+    const groups=new Map();
+    for(const q of questions)if(q.group&&!groups.has(q.group.id))groups.set(q.group.id,{...q.group});
     return questions.map(q=>({
-      original:q, selected:true, prompt:q.prompt,
+      original:q,group:q.group&&groups.get(q.group.id), selected:true, prompt:q.prompt,
       options:[...(q.displayOptions || q.options)], answerIndex:q.answerIndex
     }));
   }
@@ -503,11 +647,11 @@
       const key=prompt.replace(/\s+/g," ");
       if(seen.has(key)) fail(`與第 ${seen.get(key)} 題重複，請修改或取消勾選其中一題。`);
       seen.set(key,i+1);
-      const changed=prompt!==original.prompt||options.some((v,j)=>v!==(original.displayOptions||original.options)[j])||row.answerIndex!==original.answerIndex;
+      const changed=JSON.stringify(row.group)!==JSON.stringify(original.group)||prompt!==original.prompt||options.some((v,j)=>v!==(original.displayOptions||original.options)[j])||row.answerIndex!==original.answerIndex;
       if(!changed){chosen.push(original);return}
       // The database represents a true/false pair in a fixed order. Keep the teacher's labels with it.
       const binary=options.length===2;
-      const result=validate({prompt,options:binary?truthOptions:options,displayOptions:binary?options:undefined,answerIndex:row.answerIndex});
+      const result=validate({prompt,group:row.group,options:binary?truthOptions:options,displayOptions:binary?options:undefined,answerIndex:row.answerIndex});
       if(!result.question)fail(result.reason);
       chosen.push(result.question);
     });
@@ -531,8 +675,17 @@
       <p class="learn-note">只有勾選的題目會用在遊戲裡。展開「編輯題目」，點選正確答案旁的圓圈。修改後會移除該題的舊解析。</p>
       <div class="edit-list">${rows.slice(first,first+size).map((row,n)=>{
         const i=first+n;
-        return `<article class="edit-question" data-row="${i}">
-          <label class="edit-pick"><input type="checkbox" data-pick ${row.selected?"checked":""}>第 ${i+1} 題・${row.options.length===2?"是非題":"選擇題"}</label>
+        const reading=row.group, firstOnPage=reading&&(!n||rows[i-1].group!==reading);
+        const passage=firstOnPage?`<section class="edit-passage" data-reading="${i}">
+          <div class="edit-tools"><strong>${esc(reading.type)}・共 ${rows.filter(r=>r.group===reading).length} 題</strong>
+            <button type="button" class="link-button" data-pick-group>勾選整組</button>
+            <button type="button" class="link-button" data-clear-group>取消整組</button></div>
+          <details><summary>查看或編輯文章・<span data-article-name>${esc(reading.title)}</span></summary>
+          <label>文章標題<input type="text" data-reading-title maxlength="100" value="${esc(reading.title)}"></label>
+          <label>共用文章<textarea data-passage rows="5" maxlength="20000">${esc(reading.passage)}</textarea></label>
+          <small>修改文章會同步更新這一組的所有子題。</small></details></section>`:"";
+        return `${passage}<article class="edit-question" data-row="${i}">
+          <label class="edit-pick"><input type="checkbox" data-pick ${row.selected?"checked":""}>第 ${i+1} 題・${reading?"子題／":""}${row.options.length===2?"是非題":"選擇題"}</label>
           <p data-row-title>${esc(row.prompt)}</p>
           <p class="custom-correct" data-row-answer>${esc(summary(row))}</p>
           <details><summary>編輯題目與答案</summary>
@@ -562,6 +715,13 @@
     }
     container.oninput=e=>{
       const el=e.target, card=el.closest("[data-row]");
+      if(el.hasAttribute("data-passage")||el.hasAttribute("data-reading-title")){
+        const group=rows[Number(el.closest("[data-reading]").dataset.reading)].group;
+        group[el.hasAttribute("data-passage")?"passage":"title"]=el.value;
+        if(el.hasAttribute("data-reading-title"))el.closest("[data-reading]").querySelector("[data-article-name]").textContent=el.value;
+        changed();
+        return;
+      }
       if(!card)return;
       const row=rows[Number(card.dataset.row)];
       if(el.hasAttribute("data-pick"))row.selected=el.checked;
@@ -587,7 +747,12 @@
         b.closest("details").open=false;
         return;
       }
-      if(b.hasAttribute("data-select-all")||b.hasAttribute("data-select-none")){
+      if(b.hasAttribute("data-pick-group")||b.hasAttribute("data-clear-group")){
+        const group=rows[Number(b.closest("[data-reading]").dataset.reading)].group;
+        rows.forEach(row=>{if(row.group===group)row.selected=b.hasAttribute("data-pick-group")});
+        container.querySelectorAll("[data-pick]").forEach(input=>input.checked=rows[Number(input.closest("[data-row]").dataset.row)].selected);
+        changed();
+      }else if(b.hasAttribute("data-select-all")||b.hasAttribute("data-select-none")){
         const value=b.hasAttribute("data-select-all");
         rows.forEach(row=>row.selected=value);
         container.querySelectorAll("[data-pick]").forEach(input=>input.checked=value);
@@ -628,7 +793,7 @@
         <fieldset class="custom-draw">
           <legend>出題方式</legend>
           <label><input type="radio" name="${drawGroup}" value="random" data-draw-random>
-            <span><b>隨機抽題</b><small>從勾選的題目中隨機抽取指定題數，同一場不重複。</small></span></label>
+            <span><b>隨機抽題</b><small>從勾選的題目中隨機抽取指定題數，同一場不重複。抽到同篇文章的子題會排在一起。</small></span></label>
           <label><input type="radio" name="${drawGroup}" value="selected" data-draw-selected>
             <span><b>使用全部勾選題目</b><small>依下方題庫順序逐題出題。勾選幾題就出幾題。</small></span></label>
         </fieldset>
@@ -695,7 +860,7 @@
       if(!Number.isInteger(count)||count<1||count>questions.length)throw new Error(`自訂題數請輸入 1～${questions.length} 的整數。`);
       const changed=drawMode!==bank.drawMode||questions.length!==bank.questions.length||questions.some((q,i)=>{
         const old=bank.questions[i];
-        return q.prompt!==old.prompt||q.answerIndex!==old.answerIndex||JSON.stringify(q.displayOptions||q.options)!==JSON.stringify(old.displayOptions||old.options);
+        return JSON.stringify(q.group)!==JSON.stringify(old.group)||q.prompt!==old.prompt||q.answerIndex!==old.answerIndex||JSON.stringify(q.displayOptions||q.options)!==JSON.stringify(old.displayOptions||old.options);
       });
       // Students cache questions by version. A changed key must invalidate their old bank.
       bank=bankFrom(questions,count,find("[data-custom-enabled]").checked,changed?undefined:bank.version,drawMode);

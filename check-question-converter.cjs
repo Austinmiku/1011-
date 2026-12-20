@@ -96,7 +96,7 @@ const approved = api.fromExamSections(choiceModules,paper);
 assert.deepEqual(Array.from(approved.questions,question=>[question.prompt,question.options[3],question.answerIndex]),[['課堂核對後的題目?','丁',1]]);
 assert.equal(approved.skipped.length,1);
 assert.match(approved.skipped[0].reason,/圖片或圖表/);
-assert.equal(api.fromExamSections(paper.filter(section=>section.type==='題組題'),paper),null,'undecided or non-combat types stay available for preview');
+assert.equal(api.fromExamSections(paper.filter(section=>section.type==='題組題'),paper).questions[0].group.passage,'河岸的短文。');
 assert.equal(api.fromExamSections(choiceModules,paper,'1. D').questions.length,0,'a mismatching independent key cannot override the original answer');
 const mixedExam = ctx.window.GUARDIAN_EXAM.sectionsOf([
   '一、是非題', '1. 海水可以直接喝。', '2. (○) 臺灣是島嶼。', '3. （　）缺少答案。',

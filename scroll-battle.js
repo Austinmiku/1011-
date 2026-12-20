@@ -507,6 +507,8 @@
   /* Keeps an open scroll in its gap when the window or the 放大文字 size changes. */
   function refitScroll() {
     if (run && run.layer && !run.expanded && !run.collapsing) placeScroll(run.layer);
+    const custom=q(".bt-stage > .gb-custom");
+    if(custom){placeScroll(custom);updatePassageCue()}
   }
 
   /* Builds the scroll: rollers, the paper with the fixed header and seals, and the passage. */
@@ -542,6 +544,55 @@
     });
     layer.querySelector("#gbPassage").addEventListener("scroll", updatePassageCue, { passive: true });
     return layer;
+  }
+
+  // Imported questions use normal classroom scoring and controls. Only the paper is shared.
+  function mountPassage(card) {
+    const stage=q(".bt-stage"), group=card.group;
+    if(!stage||!group)return;
+    const part=card.part, total=card.parts;
+    const layer=buildScroll({title:group.title,paragraphs:group.passage.split(/\n+/),questions:Array(Math.min(6,total)).fill(0)});
+    stage.classList.add("gb-reading-stage");
+    layer.classList.add("gb-custom");
+    const seals=layer.querySelector(".gb-seals");
+    seals.removeAttribute("aria-hidden");
+    seals.setAttribute("aria-label",`第 ${part} 題，共 ${total} 題`);
+    if(total>6)seals.textContent=part+" / "+total;
+    else seals.querySelectorAll(".gb-seal").forEach((seal,i)=>{
+      seal.classList.toggle("lit",i+1<part);
+      if(i+1===part)seal.setAttribute("aria-current","step");
+    });
+    const passage=layer.querySelector("#gbPassage"), btn=layer.querySelector("#gbExpand");
+    const dialog=document.createElement("dialog");
+    dialog.className="gb-reader";
+    dialog.setAttribute("aria-label",group.title);
+    stage.append(layer,dialog);
+    placeScroll(layer);
+    passage.scrollTop=group.scrollTop||0;
+    passage.addEventListener("scroll",()=>{group.scrollTop=passage.scrollTop},{passive:true});
+    updatePassageCue();
+    btn.onclick=()=>{
+      if(dialog.open){dialog.close();return}
+      const saved=passage.scrollTop;
+      dialog.append(layer);
+      dialog.showModal();
+      btn.textContent="收起看題目";
+      btn.setAttribute("aria-expanded","true");
+      passage.scrollTop=saved;
+      passage.focus({preventScroll:true});
+      updatePassageCue();
+    };
+    dialog.onclose=()=>{
+      if(!stage.isConnected)return;
+      const saved=passage.scrollTop;
+      stage.append(layer);
+      btn.textContent="展開全文";
+      btn.setAttribute("aria-expanded","false");
+      placeScroll(layer);
+      passage.scrollTop=saved;
+      updatePassageCue();
+      btn.focus({preventScroll:true});
+    };
   }
 
   function updatePassageCue() {
@@ -1110,6 +1161,6 @@
     }
   });
 
-  window.GuardianReading = { planBattle: planBattle, beforeNextTurn: beforeNextTurn, abort: abort };
+  window.GuardianReading = { mountPassage: mountPassage, planBattle: planBattle, beforeNextTurn: beforeNextTurn, abort: abort };
   window.GuardianScrollBattle = assign(api, { startPreview: startPreview, active: false });
 })();

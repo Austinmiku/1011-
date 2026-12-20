@@ -357,3 +357,26 @@ body.large .gb-scroll {
   from { opacity: 0; }
   to { opacity: 1; }
 }
+
+/* Keep the classroom battle HUD visible on either side of the reading. */
+.gb-reading-stage .bt-log,.gb-reading-stage .bt-banner {display:none}
+.gb-reading-stage .bt-bg {filter:brightness(.62)}
+.gb-reading-stage .gb-custom {z-index:7}
+.gb-custom .gb-expand {display:flex}
+.gb-custom .gb-title {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gb-custom .gb-passage {padding-bottom:52px}
+.gb-custom .gb-seals {font-weight:bold;white-space:nowrap;color:#913e25}
+.gb-custom .gb-seal[aria-current] {background:#a94330;color:#fff8e6}
+.gb-custom.gb-fallback {top:118px;bottom:6px}
+.gb-reader {position:fixed;inset:0;margin:auto;width:min(94vw,960px);height:92dvh;max-height:95vh;border:0;padding:0;background:transparent;overflow:visible}
+.gb-reader::backdrop {background:#041826da}
+.gb-reader .gb-custom {inset:0!important;width:100%!important;height:100%!important}
+.gb-reader .gb-custom .gb-title {white-space:normal;overflow-y:auto;max-height:22vh}
+@media(max-width:700px){
+  .battle-screen .gb-reading-stage {height:clamp(370px,50vh,510px)}
+  .gb-custom {--gb-pad:16px;--gb-roll:14px}
+  .gb-custom .gb-title {font-size:1.05em}
+  .gb-custom .gb-head {gap:6px}
+  .gb-custom .gb-seals {gap:3px}
+  .gb-custom .gb-seal {width:20px;height:20px;font-size:.72rem}
+}
