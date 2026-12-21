@@ -19,7 +19,8 @@
       "Registration  doc/**",
       "exports/**",
       "**/*.pdf",
-      "*.wav"
+      "旁白.wav",
+      "vocalis-*.wav"
     ]
   }
 }
